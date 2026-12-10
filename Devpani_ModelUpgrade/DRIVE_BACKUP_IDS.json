@@ -1,0 +1,40 @@
+{
+  "folder_id": "1y9sBhmePxHLGLrlRhScP_SiduJzlO1ts",
+  "folder_url": "https://drive.google.com/drive/folders/1y9sBhmePxHLGLrlRhScP_SiduJzlO1ts",
+  "parent_offline_backups": "1qP1msw-5qAmjy8zCzBiT83m6Q_dpZUtM",
+  "items": [
+    {
+      "name": "Devpani_HD_Models_Batch01_WIP_Part01.zip",
+      "file_id": "13iI4oswsTa-2mfCR6XtQIYsJ36_O9wFG",
+      "bytes": 93957070,
+      "md5": "1aad103915191e4e01d111882208af7c",
+      "sha256": "071a3707ba15d9a93cab5d0ee33eff0fdc64bf0a60c242239620b9e82cf120ad",
+      "anon_seconds": 1.67,
+      "public": "anyoneWithLink:reader",
+      "entries": 96,
+      "testzip": "OK"
+    },
+    {
+      "name": "Devpani_HD_Models_Batch01_WIP_Part02.zip",
+      "file_id": "1K8Ox2SY0jbNYrxQyT2-2FIFoyfEQTLvf",
+      "bytes": 76481448,
+      "md5": "c9d271b19ec1b327c730f9a20473a745",
+      "sha256": "66917cdd8e49c7b68569d717c654ca2d4f68e6ba79983135f1b6ed0a5eb528f5",
+      "anon_seconds": 1.52,
+      "public": "anyoneWithLink:reader",
+      "entries": 43,
+      "testzip": "OK"
+    },
+    {
+      "name": "ROADMAP_REAL_MODELS_CHARACTERS_PHYSICS.md",
+      "file_id": "14eLWFFo_YkiyD-bbAf4IxXoGSL1lVQ2B",
+      "bytes": 10675,
+      "md5": "62b3bb97a8bb80dad9074d2fcf977470",
+      "sha256": "2e82bb99c76ed8f45ec379e9c5230212897265d6bf4631bcb2c6bf9a8fdf01aa",
+      "anon_seconds": 1.05,
+      "public": "anyoneWithLink:reader"
+    }
+  ],
+  "staged_files_sha_verified_from_anon_zips": 132,
+  "note": "Part01 re-bundled after adding ROADMAP; Part01 MD5 1aad1039..., Part02 MD5 c9d271b1..."
+}

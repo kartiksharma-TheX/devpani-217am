@@ -1,0 +1,26 @@
+{
+ "schema": 1,
+ "batch": "characters_m4",
+ "verified_utc": "2026-12-10T09:27:01Z",
+ "verification": "unauthenticated HTTPS usercontent download; no OAuth, empty Cookie; ZIP size+MD5+SHA256 + every staging entry SHA256 checked against receipt_characters_m4.json",
+ "folder_id": "1y9sBhmePxHLGLrlRhScP_SiduJzlO1ts",
+ "folder_url": "https://drive.google.com/drive/folders/1y9sBhmePxHLGLrlRhScP_SiduJzlO1ts",
+ "parent_offline_backups": "1qP1msw-5qAmjy8zCzBiT83m6Q_dpZUtM",
+ "license": "CC0-1.0",
+ "author": "Quaternius",
+ "staged_files_sha_verified_from_anon_zips": 13,
+ "run3_live_release_untouched": true,
+ "items": [
+  {
+   "name": "Devpani_Characters_M4_WIP.zip",
+   "file_id": "1yG0cZiSCMsG9Oun01EMQ3F10ctqzEo_4",
+   "bytes": 22775451,
+   "md5": "89c04a6cef6e70f4ae7255b634f7e281",
+   "sha256": "d28463d45471e70779d9e681564caab753743166ba02b07a447fcf6af7b36321",
+   "anon_seconds": 1.83,
+   "public": "anyoneWithLink:reader",
+   "entries": 13,
+   "testzip": "OK"
+  }
+ ]
+}

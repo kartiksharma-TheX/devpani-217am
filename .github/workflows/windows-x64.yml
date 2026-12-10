@@ -1,0 +1,204 @@
+name: Devpani Windows x64 (HQ Drive N-ZIP)
+
+# WINDOWS x64 ₹0 HQ BUILD — repo root needs ONLY the same two files as android-apk.yml:
+#   1) Devpani_Phone_Part01.zip         (run-4 boot: 8,063,966 B, sha256 d615f40c…)
+#   2) Devpani_Drive_Parts_Index.json   (run-4 filled index: 13,414 B, sha256 8985ce54…)
+# CI downloads every missing part from public anyone-with-link Google Drive, verifies every part's
+# exact bytes + SHA256 AND every extracted file's size + CRC32 + SHA256 + receipts BEFORE Unity starts.
+# Output = the WHOLE BuildOutput/Windows_x64/ folder zipped (Devpani_217AM.exe + Devpani_217AM_Data/
+# + UnityPlayer.dll + companion licence/readme files) — users must never get the bare .exe.
+#
+# Add Secrets FIRST: Repo ▸ Settings ▸ Secrets and variables ▸ Actions ▸ New repository secret:
+#   UNITY_EMAIL      = your Unity account email
+#   UNITY_PASSWORD   = your Unity account password (email/password login; 2FA / social-only / CAPTCHA can block headless CI)
+#   UNITY_SERIAL     = optional (only for Unity Pro/Plus serial; Personal leave unset)
+# Never paste any password/private key into chat, issues, commits, the Drive index or this YAML.
+
+on:
+  workflow_dispatch:
+    inputs:
+      custom_image:
+        description: 'Optional GameCI Docker image override (leave blank for auto 6000.3.30f1)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+# One Unity licence seat at a time (shared with android-apk.yml): queue runs instead of
+# cancelling a running activation. cancel-in-progress MUST stay false.
+concurrency:
+  group: devpani-unity-player-build
+  cancel-in-progress: false
+
+jobs:
+  windows-x64:
+    name: Verify Drive HQ Parts → Audit → Build Windows x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bootstrap safe unpacker + Drive fetcher from Part01 (stdlib only, before Unity seat)
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -lh Devpani_Phone_Part01.zip Devpani_Drive_Parts_Index.json
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import os, stat, zipfile
+          part1 = Path("Devpani_Phone_Part01.zip")
+          targets = {
+              "Devpani_217AM/Tools/unpack_phone_parts.py",
+              "Devpani_217AM/Tools/fetch_drive_parts.py",
+          }
+          root = Path(".").resolve()
+          with zipfile.ZipFile(part1) as zf:
+              for info in zf.infolist():
+                  n = info.filename
+                  p = PurePosixPath(n)
+                  if not n or "\\" in n or "\x00" in n or n.startswith("/") or (len(n) > 1 and n[1] == ":"):
+                      raise SystemExit(f"Unsafe member: {n!r}")
+                  if any(seg in ("..", "") for seg in p.parts) or p.parts[0] != "Devpani_217AM":
+                      raise SystemExit(f"Traversal member: {n!r}")
+                  if stat.S_ISLNK((info.external_attr >> 16) & 0xFFFF):
+                      raise SystemExit(f"Symlink member: {n!r}")
+              for target_rel in sorted(targets):
+                  out = (root / target_rel).resolve()
+                  if root not in out.parents:
+                      raise SystemExit("Bootstrap path escapes workspace")
+                  out.parent.mkdir(parents=True, exist_ok=True)
+                  with zf.open(target_rel) as src, open(str(out) + ".tmp", "wb") as dst:
+                      dst.write(src.read())
+                  os.replace(str(out) + ".tmp", out)
+          print("Bootstrap tools ready:", ", ".join(sorted(targets)))
+          PY
+
+      - name: Fetch missing HQ parts from Google Drive with ZIP-magic + exact bytes + SHA256 verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Devpani_217AM/Tools/fetch_drive_parts.py --index Devpani_Drive_Parts_Index.json --parts-dir . --jobs 3
+
+      - name: Verify ALL part SHA256 + per-file SHA256/CRC + 23-set HD receipt & extract safely
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Devpani_217AM/Tools/unpack_phone_parts.py --parts-dir . --dest . --require-part-sha
+
+      - name: Check Actions secrets (values never printed)
+        shell: bash
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -z "${UNITY_EMAIL:-}" ] || [ -z "${UNITY_PASSWORD:-}" ]; then
+            echo "::error::Missing UNITY_EMAIL or UNITY_PASSWORD. Repo ▸ Settings ▸ Secrets and variables ▸ Actions mein dono Secrets add karo (chat/YAML mein nahi)."
+            exit 1
+          fi
+          echo "UNITY_EMAIL and UNITY_PASSWORD secrets are set."
+
+      - name: Offline HQ source, layout, dialogue & VO audits (no Unity seat used)
+        shell: bash
+        working-directory: Devpani_217AM
+        run: |
+          set -euo pipefail
+          cat ProjectSettings/ProjectVersion.txt
+          grep -q 'm_EditorVersion: 6000.3.30f1' ProjectSettings/ProjectVersion.txt
+          python3 Tools/fetch_drive_parts.py --index ../Devpani_Drive_Parts_Index.json --parts-dir .. --verify-local-only
+          python3 Tools/unpack_phone_parts.py --verify-only --require-part-sha --parts-dir .. --dest ..
+          python3 Tools/static_audit.py
+          python3 Tools/audit_layout.py
+          python3 Tools/export_vo_manifest.py
+          python3 Tools/check_vo_dropins.py
+
+      - name: Free disk space for 2K ASTC import & standalone toolchain (after all parts verified + extracted)
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h .
+          # Heavy HD + CC0-model ZIPs are already SHA-verified AND extracted; keep Part01 + index for audit trail, free ~2 GB for Library/.
+          find . -maxdepth 1 -type f -name 'Devpani_Phone_Part*.zip' ! -name 'Devpani_Phone_Part01.zip' -delete
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h .
+
+      - name: Cache URP packages & compiled shader cache (windows-x64 key; avoids multi-GB ArtifactDB cache timeouts)
+        uses: actions/cache@v4
+        with:
+          path: |
+            Devpani_217AM/Library/PackageCache
+            Devpani_217AM/Library/ShaderCache
+          key: devpani-hq-6000.3.30f1-windows-x64-${{ hashFiles('Devpani_217AM/Packages/**', 'Devpani_217AM/Assets/Devpani/Shaders/**', 'Devpani_217AM/ProjectSettings/**') }}
+          restore-keys: |
+            devpani-hq-6000.3.30f1-windows-x64-
+
+      - name: Build Windows x64 with Unity 6000.3.30f1 + URP 17.3.0 (GameCI v6)
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          projectPath: Devpani_217AM
+          targetPlatform: StandaloneWindows64
+          buildMethod: Devpani.Editor.DevpaniProjectBuilder.BatchBuildWindows64
+          customImage: ${{ inputs.custom_image }}
+          versioning: None
+
+      - name: Verify Windows build + zip whole folder + record SHA256 in run summary
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="Devpani_217AM/BuildOutput/Windows_x64"
+          ls -lh "$OUT"
+          if [ ! -s "$OUT/Devpani_217AM.exe" ]; then
+            echo "::error::Devpani_217AM.exe missing or empty in $OUT"
+            exit 1
+          fi
+          if [ ! -d "$OUT/Devpani_217AM_Data" ]; then
+            echo "::error::Devpani_217AM_Data/ folder missing in $OUT"
+            exit 1
+          fi
+          if [ ! -s "$OUT/UnityPlayer.dll" ]; then
+            echo "::error::UnityPlayer.dll missing or empty in $OUT"
+            exit 1
+          fi
+          ZIP="Devpani_217AM/BuildOutput/Devpani_217AM_v0.1.0_Windows_x64.zip"
+          rm -f "$ZIP"
+          (cd "$OUT" && zip -r -9 ../Devpani_217AM_v0.1.0_Windows_x64.zip .)
+          if [ ! -s "$ZIP" ]; then
+            echo "::error::Windows folder zip was not created"
+            exit 1
+          fi
+          {
+            echo "## 2:17 AM: Devpani — Windows x64 build ready"
+            echo "- Target: \`StandaloneWindows64\` · Unity 6000.3.30f1 · URP 17.3.0 · bundle 0.1.0"
+            echo "- Zip: \`$(basename "$ZIP")\` — WHOLE folder (Devpani_217AM.exe + Devpani_217AM_Data/ + UnityPlayer.dll + README/CREDITS/ATTRIBUTION companions); never ship the bare .exe"
+            echo "- Size: $(stat -c %s "$ZIP") bytes ($(du -h "$ZIP" | cut -f1))"
+            echo "- SHA256: \`$(sha256sum "$ZIP" | cut -d' ' -f1)\`"
+            echo ""
+            echo "Download **Devpani-Windows-x64** below, unzip the FULL folder on the PC, keep everything together and run \`Devpani_217AM.exe\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Windows x64 folder zip artifact (download & mirror to Drive)
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Devpani-Windows-x64
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            Devpani_217AM/BuildOutput/Devpani_217AM_v0.1.0_Windows_x64.zip
+
+      - name: Upload build logs if Unity fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Devpani-Windows-logs
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            Devpani_217AM/BuildOutput/*.log
+            Devpani_217AM/BuildOutput/Windows_x64/*.txt

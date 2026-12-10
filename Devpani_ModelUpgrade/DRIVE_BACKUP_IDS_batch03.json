@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "batch": "batch03",
+  "verified_utc": "2026-12-09T11:51:06Z",
+  "verification": "unauthenticated HTTPS usercontent download; no OAuth, no cookie; ZIP + every staging entry SHA256 checked against receipt",
+  "folder_id": "1y9sBhmePxHLGLrlRhScP_SiduJzlO1ts",
+  "folder_url": "https://drive.google.com/drive/folders/1y9sBhmePxHLGLrlRhScP_SiduJzlO1ts",
+  "parent_offline_backups": "1qP1msw-5qAmjy8zCzBiT83m6Q_dpZUtM",
+  "models": 24,
+  "items": [
+    {
+      "name": "Devpani_HD_Models_Batch03_WIP_Part01.zip",
+      "file_id": "1r1AxoltSyq0G_XnbCMqNETwtblvT_oTK",
+      "bytes": 96658555,
+      "md5": "0b2e28ceb0484820559f533d03babaab",
+      "sha256": "2e318886452087a7eeddee8a77dc6b9675cf8f6e28b8e01d37880cedcff24a44",
+      "anon_seconds": 1.46,
+      "public": "anyoneWithLink:reader",
+      "entries": 71,
+      "testzip": "OK"
+    },
+    {
+      "name": "Devpani_HD_Models_Batch03_WIP_Part02.zip",
+      "file_id": "123JpJy4z9ZIgyzHMgTfrOvPvlsSUcIqG",
+      "bytes": 97929268,
+      "md5": "2e5c346ccb0c1961447e8a6fdb7229c6",
+      "sha256": "589dc54447ec05ac30abcc71a42627e1cf6d29c9590e527f9e7239af838a144e",
+      "anon_seconds": 1.86,
+      "public": "anyoneWithLink:reader",
+      "entries": 54,
+      "testzip": "OK"
+    },
+    {
+      "name": "Devpani_HD_Models_Batch03_WIP_Part03.zip",
+      "file_id": "1hj6xlOaIqUo0tSLZmXmtqOc-X8efg3iV",
+      "bytes": 16196141,
+      "md5": "c2deeed81c6f2e47e82551b224c77025",
+      "sha256": "526caba3751cff26c4a355a0eafa5716d29ac1a152893068e43e46c16afaedbc",
+      "anon_seconds": 1.87,
+      "public": "anyoneWithLink:reader",
+      "entries": 13,
+      "testzip": "OK"
+    }
+  ],
+  "staged_files_sha_verified_from_anon_zips": 131,
+  "run3_live_release_untouched": true
+}

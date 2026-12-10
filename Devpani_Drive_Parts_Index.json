@@ -1,0 +1,354 @@
+{
+  "schema": 1,
+  "packFormat": 2,
+  "title": "2:17 AM: Devpani — HQ Scanned Source Parts",
+  "unity": "6000.3.30f1",
+  "urp": "17.3.0",
+  "folder_id": "1t22Pa7f9GMScOWFZe1lGS1y5fDywKOf3",
+  "partCount": 33,
+  "fileCount": 907,
+  "hdSets": 23,
+  "modelSets": 87,
+  "modelFiles": 509,
+  "characterFiles": 13,
+  "realFoleyFiles": 40,
+  "realFoleyPackEntries": 41,
+  "totalZipBytes": 2772638034,
+  "totalRawBytes": 2846825100,
+  "folder_url": "https://drive.google.com/drive/folders/1t22Pa7f9GMScOWFZe1lGS1y5fDywKOf3",
+  "generated_ist": "2026-12-10T10:51:46+05:30",
+  "download_url_template": "https://drive.usercontent.google.com/download?id={file_id}&export=download&confirm=t",
+  "notes": "run-4 M6 release pack (raw 2714.94 MiB excl. self-manifest / 2715.16 MiB incl. 221,715 B self-manifest; zip 2644.19 MiB). Public anyone-with-link reader parts (discovery=false); exact bytes + MD5 at Drive staging; SHA256 + PK magic + testzip by Tools/fetch_drive_parts.py. Part02..24 (23 parts) reuse byte-identical run-3 live IDs; Part01 + Part25..32 (9 parts) uploaded via resumable PUT into Run4_Staging_M6; Part33 server-copied from anon-verified M5 WIP mirror 1XnEKzVYMAKRo5_s83-imtHkZm-8ipVxU. Commit ONLY Devpani_Phone_Part01.zip + this index to GitHub repo root (index lives outside Part01: no self-hash cycle). Pre-swap staged index targets folder_id 1t22Pa7f9GMScOWFZe1lGS1y5fDywKOf3 after non-destructive swap; run-3 unique files preserved in _Offline_Backups/Run3_Release_Archive. 52 C# (38+14) & 5 shaders UNCOMPILED in sandbox; no secrets/keystores; 99 human VO lines no_ai_vo (0 recorded).",
+  "files": [
+    {
+      "name": "Devpani_Phone_Part01.zip",
+      "bytes": 8063966,
+      "sha256": "d615f40c06fda164c7e8c8e971df466c91dbe34cd196150dd69e32b8a33a49ec",
+      "file_id": "1x5g9NpFrE8p3VHX3Bs9XYzBRQsy5dBAC",
+      "fileCount": 143,
+      "rawBytes": 11000432,
+      "md5": "0f9774c1a82d45e3143b691206a2c216",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part02.zip",
+      "bytes": 16299138,
+      "sha256": "9ada13ce6559ec4fbaf1dc560ebd4c9b65589144a0efcc3b85ec1b7a8d663791",
+      "file_id": "1cuWqJIJqlp497AIZMRMEDBdw4U_FRR5Z",
+      "fileCount": 44,
+      "rawBytes": 19405488,
+      "md5": "44a194b7becab7e62b7fa8c87b4136ac",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part03.zip",
+      "bytes": 97756680,
+      "sha256": "2fbbbe00996b0f11f62f7b826f1f9ba2d31257740982302a78f01be374568233",
+      "file_id": "1aser8sD845y1GOut0kmmQuefDyBa55iW",
+      "fileCount": 6,
+      "rawBytes": 98250048,
+      "md5": "cf3c7d2f1f7b7a6a93b8e247cc092760",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part04.zip",
+      "bytes": 97772651,
+      "sha256": "3223a892954bb077b63c68a883a35b28dbc5ac5a41f5de883eb2f9793e70687e",
+      "file_id": "1PhzbgwIsKlvTYc5qm-GIe0OKbRRNM11u",
+      "fileCount": 7,
+      "rawBytes": 98212209,
+      "md5": "ddf367fa82026e31eea2f9824e5dbe8b",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part05.zip",
+      "bytes": 98231690,
+      "sha256": "1aba8269dece1a8b796ff90ff199019d139917973095e87d239ee0845e947e35",
+      "file_id": "13dNb2woi8Xi8a9iwA6Hq_UFl-NO-9gI3",
+      "fileCount": 4,
+      "rawBytes": 98201122,
+      "md5": "d6d2ee8da42a869c84e0b196251ec369",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part06.zip",
+      "bytes": 97596120,
+      "sha256": "3857c3390da7e1bb3d20bacac1ee01dbbd9e7eff80c67d155f64f67bc76da617",
+      "file_id": "1m2S-NnFil-R9nSf7IgSMjiM15NhO2TQM",
+      "fileCount": 4,
+      "rawBytes": 98170896,
+      "md5": "a2662eb8d9a77799ca66a5ed8b0b3829",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part07.zip",
+      "bytes": 97897357,
+      "sha256": "e422bce3308ab07e87d5fef544053701b61ce547aeabc641809306b7ae73a202",
+      "file_id": "1g6uWKQqYWhPqs1RtKSCNr7PWMEvIJN2z",
+      "fileCount": 5,
+      "rawBytes": 98229153,
+      "md5": "08c880593ee37fc08cf992f4069f2468",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part08.zip",
+      "bytes": 97524797,
+      "sha256": "4c61635d5d79324a58493b200466bbb71a8369dbd712824a35672f668715b606",
+      "file_id": "1VLkNRpgFbQad6MBjPi3BmX_rG2mDa4Hu",
+      "fileCount": 6,
+      "rawBytes": 98200596,
+      "md5": "ba9711ae9b320643c4a5a26df55a434b",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part09.zip",
+      "bytes": 95174887,
+      "sha256": "fb491507c3e04e3c0b0bd18586df29673f8cfb3fb5ad02cae243bba4a89d039f",
+      "file_id": "1ELyYOlUxKNdaefIlkiQ9zRcTVxPYi-r3",
+      "fileCount": 4,
+      "rawBytes": 98213493,
+      "md5": "b1e325854969bfecb9cc127ec31866d5",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part10.zip",
+      "bytes": 97647314,
+      "sha256": "ee2698e9203fbfbf84e577ea2ec676b4868ebe93db281f4bae7d8613dfc0024e",
+      "file_id": "1XXvJDg88WtrompUburhVCUf7G3WAOgTt",
+      "fileCount": 5,
+      "rawBytes": 98240001,
+      "md5": "ad407b1247053fa78ab3027f639669ed",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part11.zip",
+      "bytes": 95109871,
+      "sha256": "47b256a16531811a90e0c6a12f433fe237d309fde217a98ceec7cebb348789e0",
+      "file_id": "1MRMqTV77wvRY4glxBqzTYa3nUyLt_P3M",
+      "fileCount": 5,
+      "rawBytes": 98194140,
+      "md5": "86ab35d54b8d80062f92bde8d2264533",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part12.zip",
+      "bytes": 97635859,
+      "sha256": "09b7b73c4410af470873c42dc0e6ceef8ba1584a27b18aa30c3543290fc75369",
+      "file_id": "15n4yW0xpNSDqCidJKiclFfFfKqY6ptiU",
+      "fileCount": 5,
+      "rawBytes": 98214287,
+      "md5": "e8b9fbc132ca1cd4bd0918c1b5527017",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part13.zip",
+      "bytes": 97150117,
+      "sha256": "0caa099d39ddfe7f26aa3de4c9aac256476b84de89304549cff1e20b53ebab4b",
+      "file_id": "1qaBzpwl9fhHq7DePbDNGF6k8wCBYphxN",
+      "fileCount": 5,
+      "rawBytes": 98231070,
+      "md5": "2fbe3acbc82e12e98fb09dad835b8bf3",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part14.zip",
+      "bytes": 98079184,
+      "sha256": "41a7a2f318eabe06e1e24757860548557d80ffb1f0e6fcf63e5f2dc9275bc63a",
+      "file_id": "19kcOZ6yyw0ajts-Ra_Nqo3Adm3MERI28",
+      "fileCount": 4,
+      "rawBytes": 98162408,
+      "md5": "9860035b52e5ec5656c45f046f594126",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part15.zip",
+      "bytes": 96725597,
+      "sha256": "de13d30fd43d22170be9329c784b67317231aa96ecc61f5a8ccb451bc473b9b3",
+      "file_id": "16skWutwMHtXuNapEaD1GhGhYL7C_h5IY",
+      "fileCount": 5,
+      "rawBytes": 98201690,
+      "md5": "4b92810a2414330b96d21ffa272f7d92",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part16.zip",
+      "bytes": 97273897,
+      "sha256": "13e4f05bb87af9946792567e1a2964c333f4734a488507f00d789e60fbafbbe8",
+      "file_id": "1N38_jtNt3Y2QBxMYrT-v6yWnIDJLFCB0",
+      "fileCount": 5,
+      "rawBytes": 98179669,
+      "md5": "dd860628923b7ac5cb590e3bc7c2949c",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part17.zip",
+      "bytes": 97894976,
+      "sha256": "4db9b56bee101a9aa5a27c471dc1de6a1a081fd0cbac146b93f8e4da85fa3fc4",
+      "file_id": "1f91jjc7kU2_LCRvocAhfEvXQopm826z9",
+      "fileCount": 6,
+      "rawBytes": 98187150,
+      "md5": "60d83431699f45a1667bd999d3d0a7f0",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part18.zip",
+      "bytes": 91280021,
+      "sha256": "a18c26c832cb8aba7e9aaa6149d9d7efabfd573e3f705c6aa7c35876f81fc52b",
+      "file_id": "1pU4FZI1g4ozCq5EwhYxv6IB59OmfOSx6",
+      "fileCount": 6,
+      "rawBytes": 98133847,
+      "md5": "2a006e71415efa302c4bb3cc6eda8e68",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part19.zip",
+      "bytes": 97496894,
+      "sha256": "e4ace6af828cb58321f947160b9a455098a55f4c06369a5df82a4ea9a14d1b39",
+      "file_id": "1PVqjfCqoWiLaYsvJkXVeh3_kB9bkzdcc",
+      "fileCount": 6,
+      "rawBytes": 98157705,
+      "md5": "d4e8443cc0be3cbdbd5cf8dccb441deb",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part20.zip",
+      "bytes": 97378485,
+      "sha256": "8c9ba76242ddfc1a3cc2fa2e9cadf89a11f3637d5eeae0a3526b020810f60846",
+      "file_id": "1MY5FInzLFu1jsvQekn-ck13SW0q3nZfX",
+      "fileCount": 8,
+      "rawBytes": 98183716,
+      "md5": "e49daad9752f4658a79308f561749460",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part21.zip",
+      "bytes": 97774928,
+      "sha256": "bcf5b8b690f68bf64cc08911efb25e3335ff0a7cd8907ff0c45809ed3dcb8837",
+      "file_id": "19thrcj_gqPc9fJXuFpXQaGRu5hqOYDFG",
+      "fileCount": 8,
+      "rawBytes": 98224130,
+      "md5": "f17309650a599d9d86626f3f3b4ab3fa",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part22.zip",
+      "bytes": 97331868,
+      "sha256": "a7981a5ccca369abcb7bc2dfd5b899a72dfff0d1c358d578d2a127c354ee5f39",
+      "file_id": "1wMQRthhdKljZzWDaEroaoMDBStmJpxqj",
+      "fileCount": 12,
+      "rawBytes": 98106026,
+      "md5": "852a367b95c2e547385673f82b71582b",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part23.zip",
+      "bytes": 98064572,
+      "sha256": "1e8563bd7c60a3dedbb014b99f4aa56fd1fa7e2bfd1b8ff1469329edc10cc006",
+      "file_id": "1NltSkCYE1_mEmbxfxs9YkkZaunixZhLD",
+      "fileCount": 21,
+      "rawBytes": 98166486,
+      "md5": "66e68dd1ecd6c1edb2f68c0584948c9a",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part24.zip",
+      "bytes": 30787092,
+      "sha256": "b62bbda4468d0a7d253cb1940a56bb41dc71fe94b2d6f7a4cecd63eee104fd53",
+      "file_id": "10teiDWVXL_2srvA-f9uA-raMdswWxFJv",
+      "fileCount": 18,
+      "rawBytes": 30790912,
+      "md5": "03fa95a00826c1a164eabe3c85aa520c",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part25.zip",
+      "bytes": 97953758,
+      "sha256": "425ba275f4215f0c2cc6524be23892d5b12e0a8d3a3bcfd2b0f1f3c2a03e6065",
+      "file_id": "1FxYpYX9vTjAoDfg5z3oqupne-QVfNLfM",
+      "fileCount": 18,
+      "rawBytes": 98243358,
+      "md5": "525823cd23006fba98c744a88601cb7c",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part26.zip",
+      "bytes": 98220469,
+      "sha256": "8c6b6ef15faa1912e0a7cf3c2f8880f19c301d19d2553224aaa84e8ead258df5",
+      "file_id": "1pH9FVtl8qj1vqbR4i1wZMQCi7K2RPQIC",
+      "fileCount": 19,
+      "rawBytes": 98245073,
+      "md5": "917d1cbb6de4586662c789dd3176d288",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part27.zip",
+      "bytes": 98097268,
+      "sha256": "9928e3243a93842f170147b1bac2b86df1891a5caf963594813d7e8d6c1b414d",
+      "file_id": "1Z16MOnHmzpozEv24Tq1XSvo214RDnJHa",
+      "fileCount": 26,
+      "rawBytes": 98240838,
+      "md5": "d34bb9c32ef7fbbdaa87fbd5e87c8b05",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part28.zip",
+      "bytes": 97771568,
+      "sha256": "60cbea8f3aa0938c9d3e7311e6fc4ec693ce72df93bf6e2972828647cb7cabfd",
+      "file_id": "1QPf1TBpRAzKynrXtK7Yt_MlL8nXp6NHW",
+      "fileCount": 47,
+      "rawBytes": 98230457,
+      "md5": "a738a1e7b0dbab1209f65da072568a85",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part29.zip",
+      "bytes": 97814835,
+      "sha256": "cba3a8cd6ba682b92a31f148089791a7867e36f7844c78cb5343eb85d978fc64",
+      "file_id": "10HDKyzg6PMTxLvaLG46HSRkPNKGE5fj9",
+      "fileCount": 70,
+      "rawBytes": 98216856,
+      "md5": "5e1264d44d4c4f186752649420a4b988",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part30.zip",
+      "bytes": 97501271,
+      "sha256": "2631dd608ebad3cccb371640adf2e196ee596aba4f02bd65ad5230948f7ef331",
+      "file_id": "1GO7MLd1CURhUd_Lu0ZJ0Dwn9Z3HQcsJC",
+      "fileCount": 101,
+      "rawBytes": 98202734,
+      "md5": "7a003c80d447610776fbc69b409adebf",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part31.zip",
+      "bytes": 60576707,
+      "sha256": "884d6ced04ceba009911cb6dfb68b375288a31762ba0d084bcc277fac078c599",
+      "file_id": "1t3Ncf6NsQPb6VFQYmeHlLDFgEMC757hZ",
+      "fileCount": 230,
+      "rawBytes": 62921815,
+      "md5": "5901d4a8b0ade0dda1d60f6251c214bf",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part32.zip",
+      "bytes": 22775607,
+      "sha256": "96cdec367b43432dd79bfa44a53b2e4576e42e67e348dbbbf86cc58ad7d5d499",
+      "file_id": "1lpQ9VpVErySC5LCyEccLJhv55-jjeSnZ",
+      "fileCount": 13,
+      "rawBytes": 61867557,
+      "md5": "8d4d5c420d375929a15087506c0a2b01",
+      "public": "anyoneWithLink:reader"
+    },
+    {
+      "name": "Devpani_Phone_Part33.zip",
+      "bytes": 7978590,
+      "sha256": "fe69fb638dcc542916a921a49cdbcb6d6b2debdecccec6cae00524dc12025108",
+      "file_id": "1YDEICvOQpBElENm_DGMDrG3Lqxsqcy_P",
+      "fileCount": 41,
+      "rawBytes": 9399738,
+      "md5": "5452ac3833d340a636e464ddce001eaf",
+      "public": "anyoneWithLink:reader"
+    }
+  ]
+}
