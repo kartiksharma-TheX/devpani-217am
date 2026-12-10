@@ -1,0 +1,147 @@
+name: Apply 998a866 one-shot (release-first CI)
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/apply-998a866.yml']
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: apply-998a866-main
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.repository == 'kartiksharma-TheX/devpani-217am' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify guards, fetch exact 998a866 bytes, apply 3-file update
+        run: |
+          set -euo pipefail
+          export PYTHONDONTWRITEBYTECODE=1
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "$TMP"' EXIT
+
+          # 1) Immutable run-7d guards: never rewrite Part01 or the Drive index.
+          printf '%s  %s\n' 'ad924436b25ac6850e0ae1bf7de4b9ed96f71f7367f49b9917a131af5fa84681' Devpani_Phone_Part01.zip | sha256sum -c -
+          printf '%s  %s\n' 'c3cd5dbbf8ff43083248d5f4bc82174bc0b5c33430558a51e4f0531e0d16b29f' Devpani_Drive_Parts_Index.json | sha256sum -c -
+
+          # 2) Fail closed on any unknown third-state edit.
+          python3 - <<'PY'
+          import hashlib, pathlib
+          allowed = {
+            ".github/scripts/fetch_drive_parts.py": {"ABSENT", "a6e2d07963aae901f40fb0c3368f102d954d2a974b8e8ed2cfe4f5ac20f30521"},
+            ".github/workflows/android-apk.yml": {"3fc91923306916822cc2bf2a185856472e8f2fc7397a85c0d91decb21dae7916", "2462698a4977723de9255b3354772f2c27130705404da4e8ce0b6895b8fcfd8c"},
+            ".github/workflows/windows-x64.yml": {"78529bc989970f5e6c63ab6360f5d4639c7b049185e1aaf2bba6621d80eb5da0", "040d3b6ee19884d485b2a4b315da99054dc3ac7a2ac33f9b7668d75a484aff31"},
+          }
+          for rel, ok in allowed.items():
+              p = pathlib.Path(rel)
+              cur = hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else "ABSENT"
+              if cur not in ok:
+                  raise SystemExit(f"REFUSE_CLOBBER: {rel} at unexpected sha256 {cur}; expected base cfc8e9e or 998a866")
+              print(f"base-ok {rel}: {cur[:16]}")
+          PY
+
+          # 3) Download exact verified mirror files (10-16 KB text) with Drive confirm=t + fallback; hard SHA gate.
+          fetch() {
+            local id="$1" out="$2" bytes="$3" sha="$4"
+            if ! curl -fsSL --retry 3 --retry-all-errors --connect-timeout 20 --max-time 120 \
+                -A 'Mozilla/5.0' "https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t" -o "$TMP/$out"; then
+              curl -fsSL --retry 3 --retry-all-errors --connect-timeout 20 --max-time 120 \
+                -A 'Mozilla/5.0' "https://drive.google.com/uc?export=download&confirm=t&id=${id}" -o "$TMP/$out"
+            fi
+            # Leading-bytes HTML check only: fetcher's own source legitimately mentions <html/quota strings.
+            if head -c 512 "$TMP/$out" | tr '[:upper:]' '[:lower:]' | grep -qE '<!doctype html|<html'; then
+              echo "::error::$out starts with an HTML/interstitial page instead of exact bytes"; exit 1
+            fi
+            printf '%s  %s\n' "$sha" "$TMP/$out" | sha256sum -c -
+            test "$(wc -c < "$TMP/$out")" = "$bytes"
+          }
+          fetch 1h6cJJeUydsnLGJNCzO9NE4LpxBCK3shy fetch_drive_parts.py 12411 a6e2d07963aae901f40fb0c3368f102d954d2a974b8e8ed2cfe4f5ac20f30521
+          fetch 1RImIZpOV5v1vbHW_f7R6-TuqHBTXnSEa android-apk.yml     15770 2462698a4977723de9255b3354772f2c27130705404da4e8ce0b6895b8fcfd8c
+          fetch 1WNBKWbLp31ji4uIF2vbnacCmMCrVG6KQ windows-x64.yml     10100 040d3b6ee19884d485b2a4b315da99054dc3ac7a2ac33f9b7668d75a484aff31
+
+          # 4) Stage ONLY the 3 pinned files; self-remove this one-shot applier in the same commit.
+          install -D -m 0644 "$TMP/fetch_drive_parts.py" .github/scripts/fetch_drive_parts.py
+          install -D -m 0644 "$TMP/android-apk.yml"      .github/workflows/android-apk.yml
+          install -D -m 0644 "$TMP/windows-x64.yml"      .github/workflows/windows-x64.yml
+          git rm -q -f --ignore-unmatch .github/workflows/apply-998a866.yml
+          git add -- .github/scripts/fetch_drive_parts.py .github/workflows/android-apk.yml .github/workflows/windows-x64.yml
+
+          printf '%s  %s\n' 'a6e2d07963aae901f40fb0c3368f102d954d2a974b8e8ed2cfe4f5ac20f30521' .github/scripts/fetch_drive_parts.py | sha256sum -c -
+          printf '%s  %s\n' '2462698a4977723de9255b3354772f2c27130705404da4e8ce0b6895b8fcfd8c' .github/workflows/android-apk.yml    | sha256sum -c -
+          printf '%s  %s\n' '040d3b6ee19884d485b2a4b315da99054dc3ac7a2ac33f9b7668d75a484aff31' .github/workflows/windows-x64.yml    | sha256sum -c -
+
+          python3 - <<'PY'
+          import subprocess
+          allowed = {
+            ".github/scripts/fetch_drive_parts.py",
+            ".github/workflows/android-apk.yml",
+            ".github/workflows/windows-x64.yml",
+            ".github/workflows/apply-998a866.yml",
+          }
+          changed = set(subprocess.check_output(["git", "diff", "--cached", "--name-only"], text=True).splitlines())
+          extra = changed - allowed
+          if extra:
+              raise SystemExit(f"REFUSE_STAGE: unexpected paths staged: {sorted(extra)}")
+          print("staged-only-allowed:", sorted(changed))
+          PY
+
+          if git diff --cached --quiet; then
+            echo "ALREADY_APPLIED: working tree == 998a866 (3/3 EXACT)"
+          else
+            git config user.name  'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -q -m 'Apply 998a866: release-first assets-v1 fetcher for CI'
+          fi
+
+          if ! git push origin HEAD:main; then
+            echo "::error::Push to main failed. If HTTP 403: Repo Settings > Actions > General > Workflow permissions > 'Read and write permissions' > Save, then re-run this workflow (or upload the 3 raw files from Drive folder 1moJMxucYMRCPNM2Y7lupET2zMCAqSVdb)."
+            exit 1
+          fi
+          echo "PUSH_OK: $(git rev-parse HEAD) == origin/main"
+
+      - name: Verify remote main 3/3 EXACT, then dispatch Android mono
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export PYTHONDONTWRITEBYTECODE=1
+          # Never dispatch Android unless REMOTE origin/main independently proves 3/3 EXACT + applier gone + P01/index intact.
+          git fetch --no-tags origin main
+          python3 - <<'PY'
+          import hashlib, subprocess
+          want = {
+            ".github/scripts/fetch_drive_parts.py": "a6e2d07963aae901f40fb0c3368f102d954d2a974b8e8ed2cfe4f5ac20f30521",
+            ".github/workflows/android-apk.yml": "2462698a4977723de9255b3354772f2c27130705404da4e8ce0b6895b8fcfd8c",
+            ".github/workflows/windows-x64.yml": "040d3b6ee19884d485b2a4b315da99054dc3ac7a2ac33f9b7668d75a484aff31",
+            "Devpani_Phone_Part01.zip": "ad924436b25ac6850e0ae1bf7de4b9ed96f71f7367f49b9917a131af5fa84681",
+            "Devpani_Drive_Parts_Index.json": "c3cd5dbbf8ff43083248d5f4bc82174bc0b5c33430558a51e4f0531e0d16b29f",
+          }
+          for rel, sha in want.items():
+              try:
+                  b = subprocess.check_output(["git", "show", f"origin/main:{rel}"], stderr=subprocess.PIPE)
+              except subprocess.CalledProcessError:
+                  raise SystemExit(f"REMOTE_MISMATCH: {rel} missing or unreadable on origin/main")
+              got = hashlib.sha256(b).hexdigest()
+              if got != sha:
+                  raise SystemExit(f"REMOTE_MISMATCH: {rel} got {got} want {sha}")
+              print("remote-ok", rel, got[:16])
+          gone = subprocess.run(["git", "cat-file", "-e", "origin/main:.github/workflows/apply-998a866.yml"], capture_output=True)
+          if gone.returncode == 0:
+              raise SystemExit("REMOTE_NOT_CLEAN: apply-998a866.yml still present on origin/main")
+          print("REMOTE == 998a866: 3/3 EXACT · applier self-removed · Part01/index unchanged")
+          PY
+          if gh workflow run android-apk.yml --ref main -f backend=mono -f custom_image=""; then
+            echo "DISPATCHED: android-apk.yml · ref=main · backend=mono · custom_image=<blank>"
+          else
+            echo "::warning::gh auto-dispatch failed (check Actions: write permission). Apply commit is already on main; manually Run workflow: Devpani Android APK (HQ Drive N-ZIP) > main / mono / blank custom_image."
+          fi
+
