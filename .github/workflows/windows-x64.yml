@@ -18,9 +18,9 @@ on:
   workflow_dispatch:
     inputs:
       custom_image:
-        description: 'Optional GameCI Docker image override (leave blank for auto 6000.3.30f1)'
+        description: 'GameCI Docker image (6000.3.30f1 exists only as image-format -4 on Docker Hub; blank would compose a missing -3 tag)'
         required: false
-        default: ''
+        default: 'unityci/editor:ubuntu-6000.3.30f1-windows-mono-4'
         type: string
 
 permissions:
