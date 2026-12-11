@@ -1,15 +1,15 @@
-# 2:17 AM: Devpani — GitHub + Unity CI (run-4 source pack)
+# 2:17 AM: Devpani — GitHub + Unity CI (run-7g source pack)
 
 **Project:** 2:17 AM – Devpani · `com.monsoonlantern.devpani217` · Unity **6000.3.30f1** · URP **17.3.0**
-**Source of truth:** public Google Drive run-4 release (33 parts · 907 files · 2644.19 MiB zip) — this repo
-carries only the small boot layer; CI fetches + hash-verifies everything else before Unity runs.
+**Source of truth:** the current 33-part HQ source index (907 files; 2,772,639,539 total ZIP bytes) — this repo
+carries the small Part 01 bootstrap layer; CI fetches and hash-verifies every remaining part before Unity runs.
 
 ## What's in this repo
 
 | File | Role |
 |---|---|
-| `Devpani_Phone_Part01.zip` | run-4 boot pack (8,063,966 B · sha256 `d615f40c…`) — Tools, 52 C#, Docs, UI/forms, fonts |
-| `Devpani_Drive_Parts_Index.json` | run-4 filled index (13,414 B · sha256 `8985ce54…`) — Drive file_id + exact bytes + SHA256 for all 33 parts |
+| `Devpani_Phone_Part01.zip` | run-7g boot pack (8,065,471 B · sha256 `39af3139b2d776ca…`) — Tools, 52 C#, Docs, UI/forms, fonts |
+| `Devpani_Drive_Parts_Index.json` | run-7g index (13,123 B · sha256 `2397175032c22ca2…`) — Drive file_id + exact bytes + SHA256 for all 33 parts |
 | `.github/workflows/android-apk.yml` | Drive-bootstrap Android APK build (verbatim copy of packed `Docs/PHONE_WORKFLOW.yml`) |
 | `.github/workflows/windows-x64.yml` | Drive-bootstrap Windows x64 build (handoff §4.2 spec) |
 | `Devpani_ModelUpgrade/DRIVE_BACKUP_IDS*.json` | Drive mirror locks required by the CI `static_audit.py` preflight |
