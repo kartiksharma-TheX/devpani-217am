@@ -203,6 +203,12 @@ jobs:
           restore-keys: |
             devpani-hq-6000.3.30f1-windows-x64-
 
+      - name: Prepare workspace path for Unity Editor diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p Devpani_217AM/BuildOutput/Diagnostics
+
       - name: Build Windows x64 with Unity 6000.3.30f1 + URP 17.3.0 (GameCI v6)
         id: unity_build
         uses: game-ci/unity-builder@v6
@@ -214,6 +220,8 @@ jobs:
           projectPath: Devpani_217AM
           targetPlatform: StandaloneWindows64
           buildMethod: Devpani.Editor.DevpaniProjectBuilder.BatchBuildWindows64
+          # Keep the primary Unity failure log in the mounted workspace for the sanitizer artifact.
+          customParameters: -logFile /github/workspace/Devpani_217AM/BuildOutput/Diagnostics/UnityEditor.log
           customImage: ${{ inputs.custom_image }}
           versioning: None
 
