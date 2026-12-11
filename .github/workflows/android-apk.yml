@@ -283,6 +283,7 @@ jobs:
           customParameters: ${{ inputs.backend == 'il2cpp' && format('-devpaniIl2Cpp -devpaniVersionCode {0} -logFile /github/workspace/Devpani_217AM/BuildOutput/Diagnostics/UnityEditor.log', github.run_number) || format('-devpaniVersionCode {0} -logFile /github/workspace/Devpani_217AM/BuildOutput/Diagnostics/UnityEditor.log', github.run_number) }}
           customImage: ${{ inputs.custom_image }}
           androidExportType: androidPackage
+          androidTargetSdkVersion: 35
           versioning: None
           # Optional persistent key for sharing + save-preserving updates (empty => normal debug APK).
           androidKeystoreName: ${{ steps.secrets.outputs.has_keystore == 'true' && 'devpani_friends.keystore' || '' }}
