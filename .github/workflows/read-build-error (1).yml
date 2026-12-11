@@ -99,6 +99,28 @@ jobs:
                       lines.append(ln)
               return lines
 
+          def strip_echoed_heredocs(lines):
+              """Remove shell-echoed inline script bodies before diagnostic matching.
+
+              GitHub Actions includes the run command in its job log. Without this
+              pass, the scanner can match regex literals and error strings in its
+              own Python heredoc instead of the Unity failure output.
+              """
+              out = []
+              marker = None
+              start = re.compile(r"(?:python3?|bash)\s+[^\n]*<<\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?\s*$")
+              for line in lines:
+                  if marker is not None:
+                      if line.strip() == marker:
+                          marker = None
+                      continue
+                  m = start.search(line)
+                  if m:
+                      marker = m.group(1)
+                      continue
+                  out.append(line)
+              return out
+
           def redact(s):
               s = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "<email>", s)
               s = re.sub(r"(?i)\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+", "<redacted-auth>", s)
@@ -207,7 +229,7 @@ jobs:
                       any_log = True
                       lp = out / f"run_{rid}_job_{jid}.log"
                       lp.write_bytes(blob)
-                      lines = clean_lines(blob)
+                      lines = strip_echoed_heredocs(clean_lines(blob))
                       items, hints = digest(lines, max(1, quota))
                       digest_md += [f"### Job `{jid}` — {j.get('name')} · `{step_desc}` · {len(lines)} lines ({source})", "", "**Key lines (redacted):**"]
                       for k, m in enumerate(items, 1):
