@@ -262,6 +262,12 @@ jobs:
           print(f"Friend keystore decoded ({len(data)} bytes; contents never logged).")
           PY
 
+      - name: Prepare workspace path for Unity Editor diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p Devpani_217AM/BuildOutput/Diagnostics
+
       - name: Build native Android HQ APK with Unity 6000.3.30f1 + URP 17.3.0 (GameCI v6)
         id: unity_build
         uses: game-ci/unity-builder@v6
@@ -273,7 +279,8 @@ jobs:
           projectPath: Devpani_217AM
           targetPlatform: Android
           buildMethod: Devpani.Editor.DevpaniProjectBuilder.BatchBuildAndroidApk
-          customParameters: ${{ inputs.backend == 'il2cpp' && format('-devpaniIl2Cpp -devpaniVersionCode {0}', github.run_number) || format('-devpaniVersionCode {0}', github.run_number) }}
+          # Write Unity's primary Editor.log into the mounted workspace so the failure sanitizer can include the actual Unity cause.
+          customParameters: ${{ inputs.backend == 'il2cpp' && format('-devpaniIl2Cpp -devpaniVersionCode {0} -logFile /github/workspace/Devpani_217AM/BuildOutput/Diagnostics/UnityEditor.log', github.run_number) || format('-devpaniVersionCode {0} -logFile /github/workspace/Devpani_217AM/BuildOutput/Diagnostics/UnityEditor.log', github.run_number) }}
           customImage: ${{ inputs.custom_image }}
           androidExportType: androidPackage
           versioning: None
