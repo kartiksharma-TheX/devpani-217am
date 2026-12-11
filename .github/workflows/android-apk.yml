@@ -4,7 +4,7 @@ name: Devpani Android APK (HQ Drive N-ZIP)
 # Repo root needs ONLY TWO small uploads from the pack folder:
 #   1) Devpani_Phone_Part01.zip         (~7.7 MiB zip (~10.5 MiB raw excl self) bootstrap: 52 C#, docs, Tools, UI/forms/prints, fonts, manifest — < GitHub's 25 MB web limit)
 #   2) Devpani_Drive_Parts_Index.json   (public Drive file_id + exact bytes + SHA256 for every Devpani_Phone_PartNN.zip (N-part pack; run-4 release = 33 parts / 907 files incl self-manifest))
-# CI downloads every missing part from public anyone-with-link Google Drive, rejects HTML/quota pages (ZIP PK magic check),
+# CI fetches Parts02–33 from immutable GitHub Release assets-v1 first, then falls back to public Google Drive; Drive quota status is informational (PENDING_DRIVE_QUOTA_RESET), not a CI gate. It rejects HTML/interstitials (ZIP PK magic check),
 # verifies EVERY part's exact bytes + SHA256 AND every extracted file's size + CRC32 + SHA256 + 23-set HD + model + character + real-foley receipts BEFORE Unity starts.
 # (Local full-repo alternative: place all Devpani_Phone_Part*.zip beside the index — already-verified parts are skipped, zero re-download.)
 #
@@ -45,7 +45,7 @@ concurrency:
 
 jobs:
   android-apk:
-    name: Verify Drive HQ Parts → Audit → Build Android 10+ ARM64 APK
+    name: Verify Release-first HQ Parts → Audit → Build Android 10+ ARM64 APK
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -86,10 +86,11 @@ jobs:
           print("Bootstrap tools ready:", ", ".join(sorted(targets)))
           PY
 
-      - name: Fetch missing HQ parts from Google Drive with ZIP-magic + exact bytes + SHA256 verification
+      - name: Fetch HQ parts — GitHub Release first, Drive fallback; ZIP-magic + exact bytes + SHA256
         shell: bash
         run: |
           set -euo pipefail
+          cp .github/scripts/fetch_drive_parts.py Devpani_217AM/Tools/fetch_drive_parts.py
           python3 Devpani_217AM/Tools/fetch_drive_parts.py --index Devpani_Drive_Parts_Index.json --parts-dir . --jobs 3
 
       - name: Verify ALL part SHA256 + per-file SHA256/CRC + 23-set HD receipt & extract safely
@@ -132,6 +133,12 @@ jobs:
             echo "::error::Partial keystore secrets ($n/4). Set ALL of ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS, ANDROID_KEYALIAS_NAME, ANDROID_KEYALIAS_PASS — or leave all four empty."
             exit 1
           fi
+
+      - name: Sync audited Release-first fetcher into extracted project tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          install -m 0644 .github/scripts/fetch_drive_parts.py Devpani_217AM/Tools/fetch_drive_parts.py
 
       - name: Offline HQ source, layout, dialogue & VO audits (no Unity seat used)
         shell: bash

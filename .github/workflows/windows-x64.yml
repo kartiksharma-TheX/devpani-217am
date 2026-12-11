@@ -3,7 +3,7 @@ name: Devpani Windows x64 (HQ Drive N-ZIP)
 # WINDOWS x64 ₹0 HQ BUILD — repo root needs ONLY the same two files as android-apk.yml:
 #   1) Devpani_Phone_Part01.zip         (run-4 boot: 8,063,966 B, sha256 d615f40c…)
 #   2) Devpani_Drive_Parts_Index.json   (run-4 filled index: 13,414 B, sha256 8985ce54…)
-# CI downloads every missing part from public anyone-with-link Google Drive, verifies every part's
+# CI fetches Parts02–33 from immutable GitHub Release assets-v1 first, then falls back to public Google Drive; Drive quota status is informational (PENDING_DRIVE_QUOTA_RESET), not a CI gate. It verifies every part's
 # exact bytes + SHA256 AND every extracted file's size + CRC32 + SHA256 + receipts BEFORE Unity starts.
 # Output = the WHOLE BuildOutput/Windows_x64/ folder zipped (Devpani_217AM.exe + Devpani_217AM_Data/
 # + UnityPlayer.dll + companion licence/readme files) — users must never get the bare .exe.
@@ -34,7 +34,7 @@ concurrency:
 
 jobs:
   windows-x64:
-    name: Verify Drive HQ Parts → Audit → Build Windows x64
+    name: Verify Release-first HQ Parts → Audit → Build Windows x64
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -75,10 +75,11 @@ jobs:
           print("Bootstrap tools ready:", ", ".join(sorted(targets)))
           PY
 
-      - name: Fetch missing HQ parts from Google Drive with ZIP-magic + exact bytes + SHA256 verification
+      - name: Fetch HQ parts — GitHub Release first, Drive fallback; ZIP-magic + exact bytes + SHA256
         shell: bash
         run: |
           set -euo pipefail
+          cp .github/scripts/fetch_drive_parts.py Devpani_217AM/Tools/fetch_drive_parts.py
           python3 Devpani_217AM/Tools/fetch_drive_parts.py --index Devpani_Drive_Parts_Index.json --parts-dir . --jobs 3
 
       - name: Verify ALL part SHA256 + per-file SHA256/CRC + 23-set HD receipt & extract safely
@@ -98,6 +99,12 @@ jobs:
             exit 1
           fi
           echo "UNITY_EMAIL and UNITY_PASSWORD secrets are set."
+
+      - name: Sync audited Release-first fetcher into extracted project tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          install -m 0644 .github/scripts/fetch_drive_parts.py Devpani_217AM/Tools/fetch_drive_parts.py
 
       - name: Offline HQ source, layout, dialogue & VO audits (no Unity seat used)
         shell: bash
