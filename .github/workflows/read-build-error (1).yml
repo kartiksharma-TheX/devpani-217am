@@ -1,0 +1,247 @@
+name: Read failed Unity log (no build)
+
+# Read-only diagnostic helper: uses this repo's own GITHUB_TOKEN (actions: read) on the runner to
+# read ALREADY-FINISHED failed job logs (anonymous callers get 403/404). No Unity seat, no checkout,
+# no push, no project/part changes. Full logs stay in a short-lived Actions artifact; only a small
+# redacted error digest (<=9 error annotations) is emitted so CI triage never flies blind again.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_ids:
+        description: 'Finished Actions run IDs to read (comma-separated, max 4; most important first)'
+        required: true
+        default: '48703381976,48567555038'
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: devpani-log-reader
+  cancel-in-progress: true
+
+jobs:
+  read-failed-log:
+    name: Extract redacted failure lines from finished runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch finished job logs + emit redacted failure digest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_FULL: ${{ github.repository }}
+          RUN_IDS_RAW: ${{ inputs.run_ids }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import io
+          import json
+          import os
+          import pathlib
+          import re
+          import sys
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          import zipfile
+
+          repo = os.environ["REPO_FULL"]
+          token = os.environ.get("GH_TOKEN", "")
+          raw_ids = os.environ.get("RUN_IDS_RAW", "").strip()
+          if not re.fullmatch(r"\d+(\s*,\s*\d+){0,3}", raw_ids):
+              sys.exit("::error::run_ids must be 1-4 numeric run IDs separated by commas.")
+          if not token:
+              sys.exit("::error::GITHUB_TOKEN missing.")
+          run_ids = [x.strip() for x in raw_ids.split(",") if x.strip()]
+          out = pathlib.Path("harvest")
+          out.mkdir(parents=True, exist_ok=True)
+
+          API = f"https://api.github.com/repos/{repo}"
+          H = {
+              "User-Agent": "devpani-read-failed-log/1.0",
+              "Accept": "application/vnd.github+json",
+              "Authorization": f"Bearer {token}",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+
+          class SafeRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  # Never forward GITHUB_TOKEN to the short-lived log blob host.
+                  if urllib.parse.urlsplit(newurl).netloc != urllib.parse.urlsplit(req.full_url).netloc:
+                      headers = {k: v for k, v in req.headers.items() if k.lower() != "authorization"}
+                      return urllib.request.Request(newurl, headers=headers, method="GET")
+                  return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+          opener = urllib.request.build_opener(SafeRedirect)
+
+          def get_bytes(url, accept="application/vnd.github+json"):
+              h = dict(H)
+              h["Accept"] = accept
+              return opener.open(urllib.request.Request(url, headers=h), timeout=60).read()
+
+          def get_json(path):
+              return json.loads(get_bytes(API + path).decode("utf-8"))
+
+          ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+
+          def clean_lines(blob):
+              text = blob.decode("utf-8", "replace") if isinstance(blob, (bytes, bytearray)) else blob
+              text = ANSI.sub("", text).replace("\r\n", "\n").replace("\r", "\n")
+              lines = []
+              for ln in text.split("\n"):
+                  # Drop runner timestamp prefix for compact annotations.
+                  ln = re.sub(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z\s?", "", ln)
+                  ln = "".join(ch for ch in ln if ch == "\t" or ord(ch) >= 32).strip()
+                  if ln:
+                      lines.append(ln)
+              return lines
+
+          def redact(s):
+              s = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "<email>", s)
+              s = re.sub(r"(?i)\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+", "<redacted-auth>", s)
+              s = re.sub(r"\b(?:gh[pousr]_[A-Za-z0-9_]{8,}|github_pat_[A-Za-z0-9_]{8,})\b", "<redacted-token>", s)
+              s = re.sub(
+                  r"(?i)\b([A-Za-z0-9_]*(?:password|passwd|storepass|keypass|secret|serial|token|authorization|apikey|api_key)[A-Za-z0-9_]*)"
+                  r"(\s*[=:]\s*|\s+)(\"[^\"\n]{0,200}\"|'[^'\n]{0,200}'|[^\s;,]{1,240})",
+                  r"\1\2<redacted>",
+                  s,
+              )
+              s = re.sub(r"(?i)(https?://[^\s?#'\"]+)\?[^\s'\"]+", r"\1?<query-redacted>", s)
+              # Long base64 / hex blobs (license .ulf payloads, encoded keys) never belong in annotations.
+              s = re.sub(r"\b[A-Za-z0-9+/=]{96,}\b|\b[0-9a-fA-F]{96,}\b", lambda m: m.group(0)[:12] + "...<long-blob-redacted>", s)
+              s = s.replace("***", "<masked>")
+              return re.sub(r"\s+", " ", s).strip()
+
+          STRONG = re.compile(
+              r"(BuildFailedException|error CS\d{3,4}|Shader error in|Scripts have compiler errors"
+              r"|Aborting batchmode|Unhandled exception|[A-Za-z0-9_.]*(Exception|IOException):"
+              r"|\[Devpani[^\]]*\].*(?:FAIL|Error|error|invalid|issues=[1-9])"
+              r"|avatarValid=False|UAL[12].*(?:FAIL|error|issues=[1-9])"
+              r"|No space left on device|ENOSPC|Out of memory|OOMKilled|oom-kill|exit code 137|Killed|Cannot allocate memory"
+              r"|BuildResult\.(?:Failed|Cancelled)|executeMethod .*?(?:fail|exception|error)"
+              r"|(?:licens|activat|ULF|CAPTCHA).*(?:fail|error|denied|unable|cannot|invalid|expired)"
+              r"|(?:Gradle|AAPT2|il2cpp|keystore|Signing).*(?:error|failed|exception)"
+              r"|Error building Player|Build completed with a result of 'Failed'"
+              r"|GameCI.*(?:fail|error)|Build failed with exit code|::error::)",
+              re.I,
+          )
+          HINT = re.compile(
+              r"(engineExitCode|Activation|license|Unity \d|Batchmode|executeMethod|Memory|Disk|No space|"
+              r"Total build time|Result:|Exiting batchmode|Aborting|\[Devpani)",
+              re.I,
+          )
+          NOISE = re.compile(r"^(Post |Complete job|Removed? |Removing |Deleted? |Deleting )", re.I)
+
+          def digest(lines, max_items):
+              if not lines:
+                  return ["no text lines found in downloaded job log"], []
+              hits = []
+              for i, ln in enumerate(lines):
+                  if STRONG.search(ln):
+                      block = [ln]
+                      if i + 1 < len(lines) and re.search(r"^\s*(at |---|UnityEditor\.|Devpani\.|System\.|[0-9]+\s+errors?)|Error|Exception|Result|Reason|space|memory", lines[i + 1], re.I):
+                          block.append(lines[i + 1])
+                      hits.append((i, " | ".join(block)))
+              chosen = []
+              seen = set()
+              used = set()
+              # Prefer the LAST strong clusters (closest to the actual failure), keeping chronological order.
+              for i, msg in reversed(hits):
+                  first = msg.split(" | ", 1)[0]
+                  key = re.sub(r"\d+", "N", first)[:160]
+                  if key in seen or first in used:
+                      continue
+                  seen.add(key)
+                  for part in msg.split(" | "):
+                      used.add(part)
+                  chosen.append((i, msg))
+                  if len(chosen) >= max_items:
+                      break
+              chosen.sort()
+              if len(chosen) < max_items:
+                  tail = [ln for ln in lines if not NOISE.search(ln)]
+                  for ln in reversed(tail[-6:]):
+                      if ln not in used and not re.fullmatch(r"Build failed with exit code 1", ln, re.I):
+                          chosen.append((lines.index(ln), ln))
+                          used.add(ln)
+                          break
+                  chosen.sort()
+              if not chosen:
+                  tail = [ln for ln in lines if not NOISE.search(ln)]
+                  chosen = [(len(lines) - len(tail) + k, ln) for k, ln in enumerate(tail[-max_items:])]
+              hints = [ln for ln in lines if HINT.search(ln)]
+              return [m for _, m in chosen], hints
+
+          digest_md = ["# Redacted CI failure digest", ""]
+          error_budget = 9
+          notices = []
+          any_log = False
+          for idx, rid in enumerate(run_ids):
+              quota = min(6 if idx == 0 else 3, error_budget)
+              try:
+                  jr = get_json(f"/actions/runs/{rid}")
+                  jb = get_json(f"/actions/runs/{rid}/jobs?per_page=50")
+                  jobs = jb.get("jobs", [])
+                  bad_jobs = [j for j in jobs if j.get("conclusion") not in ("success", "skipped")] or jobs[:1]
+                  digest_md += [f"## Run `{rid}` — {jr.get('name')} · {jr.get('status')}/{jr.get('conclusion')} · `{str(jr.get('head_sha'))[:8]}`", ""]
+                  for j in bad_jobs[:2]:
+                      jid = j["id"]
+                      failed_steps = [s for s in j.get("steps", []) if s.get("conclusion") not in ("success", "skipped", None)]
+                      step_desc = ", ".join(f"#{s['number']} {s['name']} ({s.get('conclusion')})" for s in failed_steps) or j.get("conclusion", "?")
+                      notices.append(f"run {rid} job {jid}: {step_desc}")
+                      blob = None
+                      source = "job-logs"
+                      try:
+                          blob = get_bytes(f"{API}/actions/jobs/{jid}/logs", accept="text/plain,*/*")
+                      except urllib.error.HTTPError as e:
+                          source = f"run-logs-zip(after job HTTP {e.code})"
+                          zbytes = get_bytes(f"{API}/actions/runs/{rid}/logs", accept="application/zip,*/*")
+                          with zipfile.ZipFile(io.BytesIO(zbytes)) as zf:
+                              cand = [n for n in zf.namelist() if re.search(r"(Unity|GameCI|Build native|failed)", n, re.I)]
+                              cand = cand or [n for n in zf.namelist() if n.endswith(".txt")]
+                              parts = [f"=== {n} ===\n" + zf.read(n).decode("utf-8", "replace") for n in cand]
+                              blob = "\n".join(parts).encode("utf-8")
+                      any_log = True
+                      lp = out / f"run_{rid}_job_{jid}.log"
+                      lp.write_bytes(blob)
+                      lines = clean_lines(blob)
+                      items, hints = digest(lines, max(1, quota))
+                      digest_md += [f"### Job `{jid}` — {j.get('name')} · `{step_desc}` · {len(lines)} lines ({source})", "", "**Key lines (redacted):**"]
+                      for k, m in enumerate(items, 1):
+                          r = redact(m)[:680]
+                          digest_md.append(f"{k}. `{r}`")
+                          if k <= quota and error_budget > 0:
+                              msg = r.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+                              print(f"::error::run {rid} [{k}/{len(items)}] {msg}", flush=True)
+                              error_budget -= 1
+                      digest_md += ["", "**Last 60 lines (redacted):**", "```text"]
+                      for ln in lines[-60:]:
+                          digest_md.append(redact(ln)[:300])
+                      digest_md += ["```", ""]
+              except Exception as exc:
+                  digest_md += [f"## Run `{rid}` fetch failed: `{type(exc).__name__}: {redact(str(exc))[:200]}`", ""]
+                  if error_budget > 0:
+                      print(f"::error::run {rid} log fetch failed: {type(exc).__name__}: {redact(str(exc))[:240]}", flush=True)
+                      error_budget -= 1
+
+          (out / "DIGEST.md").write_text("\n".join(digest_md), encoding="utf-8")
+          for n in notices[:6]:
+              print("::notice::" + redact(n).replace("%", "%25").replace("\n", " ")[:400], flush=True)
+          if not any_log:
+              sys.exit("::error::No logs could be downloaded for the requested run IDs.")
+          print(f"Harvested logs into {out} (full logs in artifact Devpani-log-harvest; redacted key lines emitted as annotations).")
+          PY
+
+      - name: Upload harvested logs + redacted digest (3 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Devpani-log-harvest
+          if-no-files-found: warn
+          retention-days: 3
+          path: |
+            harvest/DIGEST.md
+            harvest/*.log
