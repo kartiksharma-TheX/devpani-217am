@@ -13,21 +13,21 @@
   "characterFiles": 13,
   "realFoleyFiles": 40,
   "realFoleyPackEntries": 41,
-  "totalZipBytes": 2772639931,
-  "totalRawBytes": 2846832443,
+  "totalZipBytes": 2772640049,
+  "totalRawBytes": 2846833211,
   "folder_url": "https://drive.google.com/drive/folders/1t22Pa7f9GMScOWFZe1lGS1y5fDywKOf3",
   "generated_ist": "2026-12-11T15:00:07+05:30",
   "download_url_template": "https://drive.usercontent.google.com/download?id={file_id}&export=download&confirm=t",
-  "notes": "run-7g: ModelFactory.None->ImportStandard (detection+assignment) + disabled-original split renderers now bound to resolved per-submesh materials; PostFxController wired via SetVolume() (field+Bind(); null-guard Debug.LogError); validator differentiated volume-is-null vs sharedProfile-is-null error; static_audit.py token None->ImportStandard. 4 files / 6 patches; 10 boot files changed; parts 02-33 byte-identical to run-7f. Part01 39af3139… (8,065,471 B; 143 files; raw 11,006,129 B; 1/1 mini-index local PASS; 0 method-signature drift; public file 1N7MPVOqLr-rl-l1vb96Kay2MV3qnDlYy). run-7f notes superseded. Build fix: refresh AssetDatabase before creating the post profile and validate BeamMount against the imported torch geometry. Android workflow pins target API 35. Parts02-33 unchanged. Part01 d7dae4b2db4e… (8,065,863 B; 143 files; raw 11,007,775 B).",
+  "notes": "run-7g: ModelFactory.None->ImportStandard (detection+assignment) + disabled-original split renderers now bound to resolved per-submesh materials; PostFxController wired via SetVolume() (field+Bind(); null-guard Debug.LogError); validator differentiated volume-is-null vs sharedProfile-is-null error; static_audit.py token None->ImportStandard. 4 files / 6 patches; 10 boot files changed; parts 02-33 byte-identical to run-7f. Part01 39af3139… (8,065,471 B; 143 files; raw 11,006,129 B; 1/1 mini-index local PASS; 0 method-signature drift; public file 1N7MPVOqLr-rl-l1vb96Kay2MV3qnDlYy). run-7f notes superseded. Build fix: refresh AssetDatabase before creating the post profile and validate BeamMount against the imported torch geometry. Android workflow pins target API 35. Parts02-33 unchanged. Part01 d7dae4b2db4e… (8,065,863 B; 143 files; raw 11,007,775 B). PostFX fix: reload persistent profile after generated assets and explicitly reassign/verify it on the generated Volume before scene save. Part01 d69cda1dcba1… (8,065,981 B; 143 files; raw 11,008,543 B).",
   "files": [
     {
       "name": "Devpani_Phone_Part01.zip",
-      "bytes": 8065863,
-      "sha256": "d7dae4b2db4e64b44c554d183107f793a96c636d776612166af8e9bfac539d73",
+      "bytes": 8065981,
+      "sha256": "d69cda1dcba1fc060c0317265a0fe8d8786bc9a67b762db60790184adda91578",
       "file_id": "1N7MPVOqLr-rl-l1vb96Kay2MV3qnDlYy",
       "fileCount": 143,
-      "rawBytes": 11007775,
-      "md5": "9033684027d420e206b8813697a69572",
+      "rawBytes": 11008543,
+      "md5": "a7b1d0373552502969dd3341a8ba0c4f",
       "public": "anyoneWithLink:reader"
     },
     {
