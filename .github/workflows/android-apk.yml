@@ -21,9 +21,6 @@ name: Devpani Android APK (HQ Drive N-ZIP)
 on:
   push:
     branches: [ main ]
-    paths:
-      - 'Devpani_Phone_Part01.zip'
-      - 'Devpani_Drive_Parts_Index.json'
   workflow_dispatch:
     inputs:
       backend:
