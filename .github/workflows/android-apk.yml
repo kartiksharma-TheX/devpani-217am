@@ -162,8 +162,8 @@ jobs:
       - name: Pre-Unity project, URP 17.3.0, editor-API & Docker image preflight (no Unity seat)
         shell: bash
         env:
-          TARGET_IMAGE: ${{ inputs.custom_image }}
-          BACKEND: ${{ inputs.backend }}
+          TARGET_IMAGE: ${{ inputs.custom_image || 'unityci/editor:ubuntu-6000.3.30f1-android-4' }}
+          BACKEND: ${{ inputs.backend || 'il2cpp' }}
         run: |
           set -euo pipefail
           if [ -z "${TARGET_IMAGE// /}" ]; then
@@ -238,9 +238,9 @@ jobs:
           path: |
             Devpani_217AM/Library/PackageCache
             Devpani_217AM/Library/ShaderCache
-          key: devpani-hq-6000.3.30f1-${{ inputs.backend }}-${{ hashFiles('Devpani_217AM/Packages/**', 'Devpani_217AM/Assets/Devpani/Shaders/**', 'Devpani_217AM/ProjectSettings/**') }}
+          key: devpani-hq-6000.3.30f1-${{ inputs.backend || 'il2cpp' }}-${{ hashFiles('Devpani_217AM/Packages/**', 'Devpani_217AM/Assets/Devpani/Shaders/**', 'Devpani_217AM/ProjectSettings/**') }}
           restore-keys: |
-            devpani-hq-6000.3.30f1-${{ inputs.backend }}-
+            devpani-hq-6000.3.30f1-${{ inputs.backend || 'il2cpp' }}-
             devpani-hq-6000.3.30f1-
 
       - name: Preflight & decode optional friend keystore (fails fast before Unity seat)
@@ -286,7 +286,7 @@ jobs:
           buildMethod: Devpani.Editor.DevpaniProjectBuilder.BatchBuildAndroidApk
           # Write Unity's primary Editor.log into the mounted workspace so the failure sanitizer can include the actual Unity cause.
           customParameters: ${{ inputs.backend == 'il2cpp' && format('-devpaniIl2Cpp -devpaniVersionCode {0} -logFile /github/workspace/Devpani_217AM/BuildOutput/Diagnostics/UnityEditor.log', github.run_number) || format('-devpaniVersionCode {0} -logFile /github/workspace/Devpani_217AM/BuildOutput/Diagnostics/UnityEditor.log', github.run_number) }}
-          customImage: ${{ inputs.custom_image }}
+          customImage: ${{ inputs.custom_image || 'unityci/editor:ubuntu-6000.3.30f1-android-4' }}
           androidExportType: androidPackage
           versioning: None
           # Optional persistent key for sharing + save-preserving updates (empty => normal debug APK).
@@ -338,13 +338,13 @@ jobs:
           RECEIPT_PY
           {
             echo "## 2:17 AM: Devpani — HQ Android 10+ APK ready"
-            echo "- Backend: \`${{ inputs.backend }}\` · ARM64 · API 29+ · Landscape · Offline"
+            echo "- Backend: \`${{ inputs.backend || 'il2cpp' }}\` · ARM64 · API 29+ · Landscape · Offline"
             echo "- Surfaces & assets: 23 CC0 4K scan sets + 8 micro-PBR → 2048 ASTC 6x6 world / 1024 cloth & micro · 4K overcast HDR · 87 CC0 models · 13 CC0 Humanoid/anim files · 40 CC0/PD real-foley WAVs (no AI VO)"
             echo "- File: \`$(basename "$APK")\` ($(du -h "$APK" | cut -f1) · exact bytes in APK_BUILD_INFO.txt)"
             echo "- SHA256: \`$(sha256sum "$APK" | cut -d' ' -f1)\`"
             echo "- Signing: $( [ '${{ steps.secrets.outputs.has_keystore }}' = 'true' ] && echo 'persistent friend keystore · updates keep saves' || echo 'debug key · fresh installs fine; cross-run update needs uninstall' ) · versionCode ${{ github.run_number }}"
             echo ""
-            echo "Download **Devpani-Android10-${{ inputs.backend }}** below, unzip on phone (or PC), install the .apk over Wi-Fi / Quick Share."
+            echo "Download **Devpani-Android10-${{ inputs.backend || 'il2cpp' }}** below, unzip on phone (or PC), install the .apk over Wi-Fi / Quick Share."
             echo "HQ ASTC textures make this APK much larger than the old 1K pack — mirror the .apk + APK_BUILD_INFO.txt + FRIENDS_SHARE_CARD.txt to Google Drive for friends."
             echo "Every phone keeps ALL story/AI/physics: **II → GRAPHICS** = LAPTOP / BALANCED / CINEMA / **ULTRA**, first launch uses RAM/cores/GPU only with no save, and **AUTO FPS GUARD** smooths only 3D scale while native UI/prints stay sharp."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -353,7 +353,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Devpani-Android10-${{ inputs.backend }}
+          name: Devpani-Android10-${{ inputs.backend || 'il2cpp' }}
           if-no-files-found: error
           retention-days: 7
           path: |
@@ -371,7 +371,7 @@ jobs:
           UNITY_OUTCOME: ${{ steps.unity_build.outcome }}
           ENGINE_EXIT_CODE: ${{ steps.unity_build.outputs.engineExitCode }}
           SECRETS_OUTCOME: ${{ steps.secrets.outcome }}
-          TARGET_IMAGE: ${{ inputs.custom_image }}
+          TARGET_IMAGE: ${{ inputs.custom_image || 'unityci/editor:ubuntu-6000.3.30f1-android-4' }}
           BACKEND_LABEL: mono-or-il2cpp
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
