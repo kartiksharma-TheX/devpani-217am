@@ -19,6 +19,11 @@ name: Devpani Android APK (HQ Drive N-ZIP)
 # Never paste any password/private key into chat, issues, commits, the Drive index or this YAML.
 
 on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'Devpani_Phone_Part01.zip'
+      - 'Devpani_Drive_Parts_Index.json'
   workflow_dispatch:
     inputs:
       backend:
