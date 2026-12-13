@@ -47,7 +47,7 @@ concurrency:
 
 jobs:
   android-apk:
-    name: Verify Release-first HQ Parts → Audit → Build Android 10+ ARM64 APK
+    name: Verify Release-first HQ Parts → Audit → Build Android 10+ APK
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -335,7 +335,7 @@ jobs:
           RECEIPT_PY
           {
             echo "## 2:17 AM: Devpani — HQ Android 10+ APK ready"
-            echo "- Backend: \`${{ inputs.backend || 'il2cpp' }}\` · ARM64 · API 29+ · Landscape · Offline"
+            echo "- Backend: \`${{ inputs.backend || 'il2cpp' }}\` · ${{ inputs.backend == 'mono' && 'ARMv7' || 'ARM64' }} · API 29+ · Landscape · Offline"
             echo "- Surfaces & assets: 23 CC0 4K scan sets + 8 micro-PBR → 2048 ASTC 6x6 world / 1024 cloth & micro · 4K overcast HDR · 87 CC0 models · 13 CC0 Humanoid/anim files · 40 CC0/PD real-foley WAVs (no AI VO)"
             echo "- File: \`$(basename "$APK")\` ($(du -h "$APK" | cut -f1) · exact bytes in APK_BUILD_INFO.txt)"
             echo "- SHA256: \`$(sha256sum "$APK" | cut -d' ' -f1)\`"
