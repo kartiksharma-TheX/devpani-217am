@@ -231,7 +231,24 @@ jobs:
                       lp.write_bytes(blob)
                       lines = strip_echoed_heredocs(clean_lines(blob))
                       items, hints = digest(lines, max(1, quota))
+                      # Preserve the actual generated-scene validator report, not only its first FAIL marker.
+                      # The detailed validation entries often do not contain generic words like "error".
+                      validator_context = []
+                      for vi, vline in enumerate(lines):
+                          if re.search(r"Generated scene failed validation|\[Devpani Validator\].*FAIL", vline, re.I):
+                              validator_context.extend(lines[max(0, vi - 2):min(len(lines), vi + 45)])
+                      validator_context = list(dict.fromkeys(validator_context))[:35]
                       digest_md += [f"### Job `{jid}` — {j.get('name')} · `{step_desc}` · {len(lines)} lines ({source})", "", "**Key lines (redacted):**"]
+                      if validator_context:
+                          digest_md += ["", "**Generated-scene validator context (redacted):**"]
+                          for vline in validator_context:
+                              safe_line = redact(vline)[:680]
+                              digest_md.append(f"- `{safe_line}`")
+                              if error_budget > 0:
+                                  msg = safe_line.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+                                  print(f"::error::run {rid} [validator] {msg}", flush=True)
+                                  error_budget -= 1
+
                       for k, m in enumerate(items, 1):
                           r = redact(m)[:680]
                           digest_md.append(f"{k}. `{r}`")
