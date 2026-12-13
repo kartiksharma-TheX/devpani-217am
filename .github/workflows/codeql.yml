@@ -50,8 +50,21 @@ jobs:
               raise SystemExit('No C# sources found in Part01')
           print(f'Staged {count} Unity C# source files for static analysis')
           PY
-          # CodeQL's extractor considers tracked source files. The Unity project is packed
-          # in the ZIP, so force-add these temporary extracted files to the runner index.
+          # Supply a temporary SDK project so CodeQL's C# extractor can discover the
+          # packed Unity sources in build-mode none. Unity assemblies are unavailable here,
+          # so unresolved Unity APIs may reduce semantic precision (the Unity build remains
+          # the authoritative compiler check).
+          cat > codeql-unity-source/CodeQLUnity.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <TargetFramework>net8.0</TargetFramework>
+              <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+              <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+            </PropertyGroup>
+            <ItemGroup><Compile Include="**/*.cs" /></ItemGroup>
+          </Project>
+          EOF
+          # CodeQL considers tracked source files; force-add only temporary extracted sources.
           git add -f codeql-unity-source
           git ls-files 'codeql-unity-source/**/*.cs' | grep -q . || { echo 'No indexed C# files for CodeQL'; exit 1; }
 
@@ -59,6 +72,7 @@ jobs:
         uses: github/codeql-action/init@v4
         with:
           languages: csharp, actions
+          build-mode: none
           queries: security-and-quality
 
       - name: Analyze source
