@@ -1,0 +1,63 @@
+name: CodeQL static bug scan
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Devpani_Phone_Part01.zip'
+      - '.github/workflows/codeql.yml'
+  schedule:
+    - cron: '17 4 * * 1'
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+jobs:
+  analyze:
+    name: Analyze Unity C# and workflow code
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source archive
+        uses: actions/checkout@v4
+
+      # Unity source is intentionally stored in Part01, not as loose tracked files.
+      # Extract only C# members, rejecting unsafe paths, so CodeQL can analyze the real source.
+      - name: Stage Unity C# source from Part01
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, zipfile
+          archive = pathlib.Path('Devpani_Phone_Part01.zip')
+          dest = pathlib.Path('codeql-unity-source').resolve()
+          with zipfile.ZipFile(archive) as z:
+              for info in z.infolist():
+                  name = info.filename
+                  if not name.endswith('.cs'):
+                      continue
+                  p = pathlib.PurePosixPath(name)
+                  if p.is_absolute() or '..' in p.parts or '\\' in name:
+                      raise SystemExit(f'Unsafe archive member: {name}')
+                  target = (dest / pathlib.Path(*p.parts)).resolve()
+                  if dest not in target.parents:
+                      raise SystemExit(f'Archive path escapes extraction root: {name}')
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(z.read(info))
+          count = sum(1 for _ in dest.rglob('*.cs'))
+          if not count:
+              raise SystemExit('No C# sources found in Part01')
+          print(f'Staged {count} Unity C# source files for static analysis')
+          PY
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: csharp, actions
+          queries: security-and-quality
+
+      - name: Analyze source
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: '/language:csharp-and-actions'
