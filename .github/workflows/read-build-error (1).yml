@@ -236,8 +236,12 @@ jobs:
                       validator_context = []
                       for vi, vline in enumerate(lines):
                           if re.search(r"Generated scene failed validation|\[Devpani Validator\].*FAIL", vline, re.I):
-                              validator_context.extend(lines[max(0, vi - 100):min(len(lines), vi + 8)])
-                      validator_context = list(dict.fromkeys(validator_context))[-35:]
+                              block = lines[vi:min(len(lines), vi + 180)]
+                              validator_context.extend(
+                                  ln for ln in block
+                                  if re.search(r"\[ERROR\]|Summary: [0-9]+ error", ln, re.I)
+                              )
+                      validator_context = list(dict.fromkeys(validator_context))[:35]
                       digest_md += [f"### Job `{jid}` — {j.get('name')} · `{step_desc}` · {len(lines)} lines ({source})", "", "**Key lines (redacted):**"]
                       if validator_context:
                           digest_md += ["", "**Generated-scene validator context (redacted):**"]
