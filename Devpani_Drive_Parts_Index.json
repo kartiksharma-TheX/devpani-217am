@@ -13,7 +13,7 @@
   "characterFiles": 13,
   "realFoleyFiles": 40,
   "realFoleyPackEntries": 41,
-  "totalZipBytes": 2772658633,
+  "totalZipBytes": 2772658911,
   "totalRawBytes": 2847052757,
   "folder_url": "https://drive.google.com/drive/folders/1t22Pa7f9GMScOWFZe1lGS1y5fDywKOf3",
   "generated_ist": "2026-12-11T15:00:07+05:30",
@@ -22,8 +22,8 @@
   "files": [
     {
       "name": "Devpani_Phone_Part01.zip",
-      "bytes": 8084565,
-      "sha256": "2ff87a731f6eca1b769e9317499584d9ffd3dad1b70f5dcc02e18dc70a8868ea",
+      "bytes": 8084843,
+      "sha256": "3010fde71ebab820f8807a97eafc5f8a32a5bf2e4ab68d44add3019608ef7080",
       "file_id": "1N7MPVOqLr-rl-l1vb96Kay2MV3qnDlYy",
       "fileCount": 143,
       "rawBytes": 11228089,
