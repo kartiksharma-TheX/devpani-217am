@@ -3,7 +3,7 @@ name: CodeQL static bug scan
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: ['**']
     paths:
       - 'Devpani_Phone_Part01.zip'
       - '.github/workflows/codeql.yml'
