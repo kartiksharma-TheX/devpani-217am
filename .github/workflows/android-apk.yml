@@ -443,6 +443,14 @@ jobs:
               done
               [ -z "$LIC" ] && LIC=$(head -1 /tmp/license_files.txt)
               echo "license_file=$LIC" >> /tmp/env_probe.txt
+              for d in /root/.local/share/Unity /root/.local/share/unity3d /root/.config/unity3d; do mkdir -p "$d"; done
+              for f in $(cat /tmp/license_files.txt); do
+                for d in /root/.local/share/Unity /root/.local/share/unity3d /root/.config/unity3d; do
+                  cp -f "$f" "$d/$(basename "$f")" 2>/dev/null
+                done
+              done
+              echo "--- after copy ---" >> /tmp/env_probe.txt
+              find /root/.local /root/.config -maxdepth 4 2>/dev/null | head -20 >> /tmp/env_probe.txt
               cat /tmp/env_probe.txt > /github/workspace/Devpani_217AM/BuildOutput/diag_env.txt
               cat /tmp/license_probe.txt >> /github/workspace/Devpani_217AM/BuildOutput/diag_env.txt 2>/dev/null
               if [ -n "$LIC" ]; then
@@ -463,7 +471,8 @@ jobs:
           echo "rc=$rc log_bytes=$LOG_BYTES stdout_bytes=$OUT_BYTES" >> "$STATUS"
           echo "::notice::diag rc=$rc log_bytes=$LOG_BYTES stdout_bytes=$OUT_BYTES"
           echo "--- container env / license probe ---"
-          sed 's/^/::error::diag-env: /' "$PWD/Devpani_217AM/BuildOutput/diag_env.txt" 2>/dev/null || true
+          sed 's/^/::error::diag-env: /' "$PWD/Devpani_217AM/BuildOutput/diag_env.txt" 2>/dev/null | head -6 || true
+          echo "::error::diag-env-summary: $(tr '\n' '|' < "$PWD/Devpani_217AM/BuildOutput/diag_env.txt" 2>/dev/null | cut -c1-900)"
           echo "--- diag.stdout.txt (tail) ---"
           tail -15 "$OUT" 2>/dev/null || true
           echo "--- diag.log (tail) ---"
