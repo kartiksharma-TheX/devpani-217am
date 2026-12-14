@@ -411,6 +411,29 @@ jobs:
             Devpani_217AM/Docs/PHONE_GUIDE_HINGLISH.md
             Devpani_217AM/Docs/FRIENDS_SHARE_CARD.txt
 
+      # GameCI v6 hides the container's stdout, which makes a red build opaque. Re-run a
+      # headless import (no executeMethod) with a workspace log file so compiler/package
+      # errors are captured verbatim; this step never changes the build outcome.
+      - name: Re-import project headlessly to capture Unity compiler output (diagnostic, non-blocking)
+        if: failure()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p Devpani_217AM/BuildOutput/Diagnostics
+          docker run --rm -v "$PWD:/github/workspace" -w /github/workspace \
+            "${{ inputs.custom_image || 'unityci/editor:ubuntu-6000.3.30f1-android-4' }}" \
+            /opt/unity/Editor/Unity -batchmode -nographics -quit \
+            -projectPath /github/workspace/Devpani_217AM \
+            -logFile /github/workspace/Devpani_217AM/BuildOutput/Diagnostics/import_probe.log \
+            > Devpani_217AM/BuildOutput/Diagnostics/import_probe.stdout.txt 2>&1
+          rc=$?
+          echo "import_probe_rc=$rc"
+          tail -60 Devpani_217AM/BuildOutput/Diagnostics/import_probe.stdout.txt || true
+          grep -Ei "error CS\d+|compiler error|could not compile|unable to find|exception|failed" \
+            Devpani_217AM/BuildOutput/Diagnostics/import_probe.log 2>/dev/null \
+            | head -40 | sed 's/^/::error::import-probe: /' || true
+
       - name: Capture sanitized Unity failure diagnostics (always non-empty artifact + public annotations)
         if: failure()
         shell: bash
