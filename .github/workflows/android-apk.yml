@@ -47,7 +47,7 @@ concurrency:
 
 jobs:
   android-apk:
-    name: Verify Release-first HQ Parts → Audit → Build Android 10+ ARM64 APK
+    name: Verify Release-first HQ Parts → Audit → Build Android 10+ APK (Mono ARMv7 / IL2CPP ARM64)
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -101,6 +101,12 @@ jobs:
           set -euo pipefail
           python3 Devpani_217AM/Tools/unpack_phone_parts.py --parts-dir . --dest . --require-part-sha
 
+      - name: Unit-test pack safety (traversal / symlink / verified-skip)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s Tests -p 'test_*.py' -v
+
       - name: Check Actions secrets + optional friend-update keystore (values never printed)
         id: secrets
         shell: bash
@@ -141,6 +147,15 @@ jobs:
         run: |
           set -euo pipefail
           install -m 0644 .github/scripts/fetch_drive_parts.py Devpani_217AM/Tools/fetch_drive_parts.py
+
+      - name: Install optional audit dependencies (C# parse + glyph coverage)
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet --disable-pip-version-check tree_sitter tree-sitter-c-sharp fonttools \
+            && echo "::notice::Optional audit dependencies installed (C# parse/arity + glyph cmap checks active)." \
+            || echo "::notice::Optional audit dependencies unavailable; static_audit.py will skip C# parse/arity and glyph-cmap checks."
 
       - name: Offline HQ source, layout, dialogue & VO audits (no Unity seat used)
         shell: bash
@@ -226,7 +241,7 @@ jobs:
           df -h .
           # Heavy HD + CC0-model ZIPs are already SHA-verified AND extracted; keep Part01 + index for audit trail, free ~2 GB for Library/Gradle.
           find . -maxdepth 1 -type f -name 'Devpani_Phone_Part*.zip' ! -name 'Devpani_Phone_Part01.zip' -delete
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL || true
           df -h .
 
       - name: Cache URP packages & compiled shader cache (small; avoids multi-GB ArtifactDB cache timeouts)
@@ -305,6 +320,8 @@ jobs:
       - name: Verify APK + record SHA256 in run summary
         if: success()
         shell: bash
+        env:
+          BACKEND_LABEL: ${{ inputs.backend || 'il2cpp' }}
         run: |
           set -euo pipefail
           ls -lh Devpani_217AM/BuildOutput/Android/
@@ -335,7 +352,7 @@ jobs:
           RECEIPT_PY
           {
             echo "## 2:17 AM: Devpani — HQ Android 10+ APK ready"
-            echo "- Backend: \`${{ inputs.backend || 'il2cpp' }}\` · ARM64 · API 29+ · Landscape · Offline"
+            echo "- Backend: \`${BACKEND_LABEL}\` · $( [ "${BACKEND_LABEL}" = "il2cpp" ] && echo "ARM64" || echo "ARMv7 (Mono2x)" ) · API 29+ · Landscape · Offline"
             echo "- Surfaces & assets: 23 CC0 4K scan sets + 8 micro-PBR → 2048 ASTC 6x6 world / 1024 cloth & micro · 4K overcast HDR · 87 CC0 models · 13 CC0 Humanoid/anim files · 40 CC0/PD real-foley WAVs (no AI VO)"
             echo "- File: \`$(basename "$APK")\` ($(du -h "$APK" | cut -f1) · exact bytes in APK_BUILD_INFO.txt)"
             echo "- SHA256: \`$(sha256sum "$APK" | cut -d' ' -f1)\`"
