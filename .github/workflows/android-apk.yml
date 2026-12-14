@@ -453,9 +453,8 @@ jobs:
           tail -20 "$OUT" 2>/dev/null || true
           echo "--- import_probe.log (tail) ---"
           tail -30 "$LOG" 2>/dev/null || true
-          echo "--- import_probe.log (license/compile lines) ---"
-          grep -Ei "license|activation|entitle|error CS|compiler|exception|failed|abort|not found" \
-            "$LOG" 2>/dev/null | head -40 | sed 's/^/::error::import-probe-log: /' || true
+          echo "--- import_probe.log (full) ---"
+          sed 's/^/::error::import-probe-log: /' "$LOG" 2>/dev/null | head -120 || true
 
       - name: Capture sanitized Unity failure diagnostics (always non-empty artifact + public annotations)
         if: failure()
