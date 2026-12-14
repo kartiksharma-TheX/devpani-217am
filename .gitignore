@@ -1,4 +1,4 @@
-# Heavy parts: only the run-7g boot Part01 lives in git (8,086,752 B). Part02..33 come from
+# Heavy parts: only the run-7g boot Part01 lives in git (8,086,825 B). Part02..33 come from
 # public Google Drive at CI time via Devpani_Drive_Parts_Index.json — never commit them.
 Devpani_Phone_Part*.zip
 !Devpani_Phone_Part01.zip
