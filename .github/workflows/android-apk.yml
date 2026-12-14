@@ -528,7 +528,7 @@ jobs:
           pats = re.compile(
               r"(error CS\d+|NullReferenceException|MissingReferenceException|ArgumentNullException|"
               r"InvalidOperationException|MissingFieldException|\w+Exception:|at Devpani\.|"
-              r"\[Devpani (?:Validator|Humanoid|Android)[^\n]*|Shader error|Scripts have compiler errors|"
+              r"\[ERROR\]|\[WARN\]|\[Devpani (?:Validator|Humanoid|Android)[^\n]*|Shader error|Scripts have compiler errors|"
               r"BuildPlayer|BuildResult|AndroidPlayer|Gradle|IL2CPP|keystore|Aborting batchmode)",
               re.I,
           )
