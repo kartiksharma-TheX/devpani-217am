@@ -289,6 +289,25 @@ jobs:
           print(f"Friend keystore decoded ({len(data)} bytes; contents never logged).")
           PY
 
+      - name: Probe Unity licensing client (diagnostic, non-blocking)
+        continue-on-error: true
+        shell: bash
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          set -uo pipefail
+          IMAGE="${{ inputs.custom_image || 'unityci/editor:ubuntu-6000.3.30f1-android-4' }}"
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD "$IMAGE" sh -c '
+            C=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
+            if [ ! -x "$C" ]; then echo "licensing client missing at $C"; exit 2; fi
+            "$C" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" 2>&1 | tail -30
+            echo "client_exit=${PIPESTATUS[0]}"
+          ' 2>&1 | tail -40
+          rc=${PIPESTATUS[0]}
+          echo "probe_rc=$rc"
+          if [ "$rc" -ne 0 ]; then echo "::error::Unity licensing client probe failed (rc=$rc)"; fi
+
       - name: Prepare workspace path for Unity Editor diagnostics
         shell: bash
         run: |
