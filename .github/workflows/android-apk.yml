@@ -420,19 +420,25 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          mkdir -p Devpani_217AM/BuildOutput/Diagnostics
+          DIAG=Devpani_217AM/BuildOutput/Diagnostics
+          mkdir -p "$DIAG" || { echo "::error::diagnostics dir create failed"; exit 1; }
+          STATUS="$DIAG/import_probe.status.txt"
+          echo "probe_start $(date -u +%FT%TZ)" > "$STATUS"
           docker run --rm -v "$PWD:/github/workspace" -w /github/workspace \
             "${{ inputs.custom_image || 'unityci/editor:ubuntu-6000.3.30f1-android-4' }}" \
             /opt/unity/Editor/Unity -batchmode -nographics -quit \
             -projectPath /github/workspace/Devpani_217AM \
             -logFile /github/workspace/Devpani_217AM/BuildOutput/Diagnostics/import_probe.log \
-            > Devpani_217AM/BuildOutput/Diagnostics/import_probe.stdout.txt 2>&1
+            > "$DIAG/import_probe.stdout.txt" 2>&1
           rc=$?
-          echo "import_probe_rc=$rc"
-          tail -60 Devpani_217AM/BuildOutput/Diagnostics/import_probe.stdout.txt || true
-          grep -Ei "error CS\d+|compiler error|could not compile|unable to find|exception|failed" \
-            Devpani_217AM/BuildOutput/Diagnostics/import_probe.log 2>/dev/null \
-            | head -40 | sed 's/^/::error::import-probe: /' || true
+          LOG_BYTES=$(stat -c%s "$DIAG/import_probe.log" 2>/dev/null || echo missing)
+          OUT_BYTES=$(stat -c%s "$DIAG/import_probe.stdout.txt" 2>/dev/null || echo missing)
+          echo "rc=$rc log_bytes=$LOG_BYTES stdout_bytes=$OUT_BYTES" >> "$STATUS"
+          echo "::notice::import-probe rc=$rc log_bytes=$LOG_BYTES stdout_bytes=$OUT_BYTES"
+          echo "--- import_probe.stdout.txt (tail) ---"
+          tail -25 "$DIAG/import_probe.stdout.txt" 2>/dev/null || true
+          echo "--- import_probe.log (tail) ---"
+          tail -25 "$DIAG/import_probe.log" 2>/dev/null || true
 
       - name: Capture sanitized Unity failure diagnostics (always non-empty artifact + public annotations)
         if: failure()
