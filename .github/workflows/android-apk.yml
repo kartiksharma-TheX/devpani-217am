@@ -242,7 +242,17 @@ jobs:
           # Heavy HD + CC0-model ZIPs are already SHA-verified AND extracted; keep Part01 + index for audit trail, free ~2 GB for Library/Gradle.
           find . -maxdepth 1 -type f -name 'Devpani_Phone_Part*.zip' ! -name 'Devpani_Phone_Part01.zip' -delete
           sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          docker image prune -af >/dev/null 2>&1 || true
           df -h .
+
+      - name: Pre-pull Unity editor image (fails fast on a missing/typo tag)
+        shell: bash
+        run: |
+          set -euo pipefail
+          IMAGE="${{ inputs.custom_image || 'unityci/editor:ubuntu-6000.3.30f1-android-4' }}"
+          echo "Pulling $IMAGE"
+          docker pull "$IMAGE"
+          docker image inspect "$IMAGE" --format 'image ready: {{.RepoTags}}'
 
       - name: Cache URP packages & compiled shader cache (small; avoids multi-GB ArtifactDB cache timeouts)
         uses: actions/cache@v4
@@ -292,6 +302,8 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          # Optional .ulf; GameCI falls back to the email/password Personal strategy when unset.
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
         with:
           projectPath: Devpani_217AM
           targetPlatform: Android
