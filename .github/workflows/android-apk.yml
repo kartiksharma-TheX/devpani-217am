@@ -420,10 +420,13 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
+          set +e
           DIAG=Devpani_217AM/BuildOutput/Diagnostics
-          mkdir -p "$DIAG" || { echo "::error::diagnostics dir create failed"; exit 1; }
+          mkdir -p "$DIAG"
           STATUS="$DIAG/import_probe.status.txt"
           echo "probe_start $(date -u +%FT%TZ)" > "$STATUS"
+          echo "docker_version: $(docker version --format '{{.Server.Version}}' 2>&1 | head -1)" >> "$STATUS"
+          echo "images: $(docker images --format '{{.Repository}}:{{.Tag}}' | tr '\n' ',' 2>&1)" >> "$STATUS"
           docker run --rm -v "$PWD:/github/workspace" -w /github/workspace \
             "${{ inputs.custom_image || 'unityci/editor:ubuntu-6000.3.30f1-android-4' }}" \
             /opt/unity/Editor/Unity -batchmode -nographics -quit \
