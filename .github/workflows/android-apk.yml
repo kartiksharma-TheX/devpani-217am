@@ -302,14 +302,12 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
-          # Optional .ulf; GameCI falls back to the email/password Personal strategy when unset.
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
         with:
           projectPath: Devpani_217AM
           targetPlatform: Android
           # Pin the CLI: v6's default resolver can be older than the Personal-license
           # strategy (email/password without a .ulf) that Unity 6 requires.
-          cliVersion: v0.1.73
+          cliVersion: v0.1.69
           buildMethod: Devpani.Editor.DevpaniProjectBuilder.BatchBuildAndroidApk
           # Write Unity's primary Editor.log into the mounted workspace so the failure sanitizer can include the actual Unity cause.
           customParameters: ${{ inputs.backend == 'il2cpp' && format('-devpaniIl2Cpp -devpaniVersionCode {0} -logFile /github/workspace/Devpani_217AM/BuildOutput/Diagnostics/UnityEditor.log', github.run_number) || format('-devpaniVersionCode {0} -logFile /github/workspace/Devpani_217AM/BuildOutput/Diagnostics/UnityEditor.log', github.run_number) }}
