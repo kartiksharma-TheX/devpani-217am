@@ -418,6 +418,9 @@ jobs:
         if: failure()
         continue-on-error: true
         shell: bash
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
           set -uo pipefail
           set +e
