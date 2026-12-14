@@ -414,6 +414,9 @@ jobs:
       # GameCI v6 hides the container's stdout, which makes a red build opaque. Re-run a
       # headless import (no executeMethod) with a workspace log file so compiler/package
       # errors are captured verbatim; this step never changes the build outcome.
+      # GameCI v6 hides the container's stdout, so a red build is opaque. Re-run a headless
+      # import in the SAME container configuration (license activation + project) and write
+      # Unity's log into the workspace; this step never changes the build outcome.
       - name: Re-import project headlessly to capture Unity compiler output (diagnostic, non-blocking)
         if: failure()
         continue-on-error: true
@@ -426,22 +429,33 @@ jobs:
           STATUS="$DIAG/import_probe.status.txt"
           echo "probe_start $(date -u +%FT%TZ)" > "$STATUS"
           echo "docker_version: $(docker version --format '{{.Server.Version}}' 2>&1 | head -1)" >> "$STATUS"
-          echo "images: $(docker images --format '{{.Repository}}:{{.Tag}}' | tr '\n' ',' 2>&1)" >> "$STATUS"
-          docker run --rm -v "$PWD:/github/workspace" -w /github/workspace \
-            "${{ inputs.custom_image || 'unityci/editor:ubuntu-6000.3.30f1-android-4' }}" \
-            /opt/unity/Editor/Unity -batchmode -nographics -quit \
-            -projectPath /github/workspace/Devpani_217AM \
-            -logFile /github/workspace/Devpani_217AM/BuildOutput/Diagnostics/import_probe.log \
-            > "$DIAG/import_probe.stdout.txt" 2>&1
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -v "$PWD:/github/workspace" -w /github/workspace \
+            "${{ inputs.custom_image || 'unityci/editor:ubuntu-6000.3.30f1-android-4' }}" sh -c '
+              L=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
+              if [ -x "$L" ]; then
+                "$L" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" > /tmp/license_probe.txt 2>&1
+                echo "license_rc=$?" > /tmp/license_probe.rc
+              else
+                echo "license_client_missing" > /tmp/license_probe.rc
+              fi
+              exec /opt/unity/Editor/Unity -batchmode -nographics -quit \
+                -projectPath /github/workspace/Devpani_217AM \
+                -logFile /github/workspace/Devpani_217AM/BuildOutput/import_probe.log
+            ' > "$DIAG/import_probe.stdout.txt" 2>&1
           rc=$?
-          LOG_BYTES=$(stat -c%s "$DIAG/import_probe.log" 2>/dev/null || echo missing)
-          OUT_BYTES=$(stat -c%s "$DIAG/import_probe.stdout.txt" 2>/dev/null || echo missing)
+          LOG="$PWD/Devpani_217AM/BuildOutput/import_probe.log"
+          OUT="$DIAG/import_probe.stdout.txt"
+          LOG_BYTES=$(stat -c%s "$LOG" 2>/dev/null || echo missing)
+          OUT_BYTES=$(stat -c%s "$OUT" 2>/dev/null || echo missing)
           echo "rc=$rc log_bytes=$LOG_BYTES stdout_bytes=$OUT_BYTES" >> "$STATUS"
           echo "::notice::import-probe rc=$rc log_bytes=$LOG_BYTES stdout_bytes=$OUT_BYTES"
           echo "--- import_probe.stdout.txt (tail) ---"
-          tail -25 "$DIAG/import_probe.stdout.txt" 2>/dev/null || true
+          tail -20 "$OUT" 2>/dev/null || true
           echo "--- import_probe.log (tail) ---"
-          tail -25 "$DIAG/import_probe.log" 2>/dev/null || true
+          tail -30 "$LOG" 2>/dev/null || true
+          echo "--- import_probe.log (license/compile lines) ---"
+          grep -Ei "license|activation|entitle|error CS|compiler|exception|failed|abort|not found" \
+            "$LOG" 2>/dev/null | head -40 | sed 's/^/::error::import-probe-log: /' || true
 
       - name: Capture sanitized Unity failure diagnostics (always non-empty artifact + public annotations)
         if: failure()
