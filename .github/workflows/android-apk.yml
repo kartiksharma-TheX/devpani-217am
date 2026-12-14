@@ -411,10 +411,10 @@ jobs:
             Devpani_217AM/Docs/PHONE_GUIDE_HINGLISH.md
             Devpani_217AM/Docs/FRIENDS_SHARE_CARD.txt
 
-      # GameCI v6 hides the container's stdout, so a red build is opaque. Re-run the exact
-      # build invocation in the same container configuration (license activation + project)
+      # GameCI v6 hides the container's stdout, so a red build is opaque. Re-run a short
+      # headless import in the same container configuration (license activation + project)
       # and capture Unity's log; this step never changes the build outcome.
-      - name: Reproduce build headlessly with full Unity log (diagnostic, non-blocking)
+      - name: Diagnose Unity license + startup (diagnostic, non-blocking)
         if: failure()
         continue-on-error: true
         shell: bash
@@ -423,8 +423,8 @@ jobs:
           set +e
           DIAG=Devpani_217AM/BuildOutput/Diagnostics
           mkdir -p "$DIAG"
-          STATUS="$DIAG/repro.status.txt"
-          echo "repro_start $(date -u +%FT%TZ)" > "$STATUS"
+          STATUS="$DIAG/diag.status.txt"
+          echo "diag_start $(date -u +%FT%TZ)" > "$STATUS"
           docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -v "$PWD:/github/workspace" -w /github/workspace \
             "${{ inputs.custom_image || 'unityci/editor:ubuntu-6000.3.30f1-android-4' }}" sh -c '
               L=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
@@ -434,26 +434,43 @@ jobs:
               else
                 echo "license_client_missing" > /tmp/license_probe.rc
               fi
-              exec /opt/unity/Editor/Unity -batchmode -nographics \
-                -projectPath /github/workspace/Devpani_217AM \
-                -executeMethod Devpani.Editor.DevpaniProjectBuilder.BatchBuildAndroidApk \
-                -devpaniIl2Cpp -devpaniVersionCode 1 \
-                -logFile /github/workspace/Devpani_217AM/BuildOutput/repro.log
-            ' > "$DIAG/repro.stdout.txt" 2>&1
+              echo "HOME=$HOME USER=$(id -un) UID=$(id -u)" > /tmp/env_probe.txt
+              { ls -la /root/.local/share/Unity /root/.local/share/unity3d /root/.config/unity3d 2>/dev/null; } >> /tmp/env_probe.txt
+              find /root -maxdepth 5 \( -name "*.ulf" -o -name "*EntitlementLicense.xml" \) 2>/dev/null > /tmp/license_files.txt
+              LIC=""
+              for f in $(cat /tmp/license_files.txt); do
+                if [ -z "$LIC" ] && echo "$f" | grep -qi "ulf"; then LIC="$f"; fi
+              done
+              [ -z "$LIC" ] && LIC=$(head -1 /tmp/license_files.txt)
+              echo "license_file=$LIC" >> /tmp/env_probe.txt
+              cat /tmp/env_probe.txt > /github/workspace/Devpani_217AM/BuildOutput/diag_env.txt
+              cat /tmp/license_probe.txt >> /github/workspace/Devpani_217AM/BuildOutput/diag_env.txt 2>/dev/null
+              if [ -n "$LIC" ]; then
+                exec /opt/unity/Editor/Unity -batchmode -nographics -l "$LIC" -quit \
+                  -projectPath /github/workspace/Devpani_217AM \
+                  -logFile /github/workspace/Devpani_217AM/BuildOutput/diag.log
+              else
+                exec /opt/unity/Editor/Unity -batchmode -nographics -quit \
+                  -projectPath /github/workspace/Devpani_217AM \
+                  -logFile /github/workspace/Devpani_217AM/BuildOutput/diag.log
+              fi
+            ' > "$DIAG/diag.stdout.txt" 2>&1
           rc=$?
-          LOG="$PWD/Devpani_217AM/BuildOutput/repro.log"
-          OUT="$DIAG/repro.stdout.txt"
+          LOG="$PWD/Devpani_217AM/BuildOutput/diag.log"
+          OUT="$DIAG/diag.stdout.txt"
           LOG_BYTES=$(stat -c%s "$LOG" 2>/dev/null || echo missing)
           OUT_BYTES=$(stat -c%s "$OUT" 2>/dev/null || echo missing)
           echo "rc=$rc log_bytes=$LOG_BYTES stdout_bytes=$OUT_BYTES" >> "$STATUS"
-          echo "::notice::repro rc=$rc log_bytes=$LOG_BYTES stdout_bytes=$OUT_BYTES"
-          echo "--- repro.stdout.txt (tail) ---"
+          echo "::notice::diag rc=$rc log_bytes=$LOG_BYTES stdout_bytes=$OUT_BYTES"
+          echo "--- container env / license probe ---"
+          cat "$PWD/Devpani_217AM/BuildOutput/diag_env.txt" 2>/dev/null || true
+          echo "--- diag.stdout.txt (tail) ---"
           tail -15 "$OUT" 2>/dev/null || true
-          echo "--- repro.log (tail) ---"
+          echo "--- diag.log (tail) ---"
           tail -40 "$LOG" 2>/dev/null || true
-          echo "--- repro.log (errors) ---"
-          grep -Ei "error CS|exception|failed|abort|unable|invalid|missing|not found|license|denied" \
-            "$LOG" 2>/dev/null | head -60 | sed 's/^/::error::repro-log: /' || true
+          echo "--- diag.log (errors) ---"
+          grep -Ei "license|error|exception|failed|unable|missing|not found" \
+            "$LOG" 2>/dev/null | head -60 | sed 's/^/::error::diag-log: /' || true
 
       - name: Capture sanitized Unity failure diagnostics (always non-empty artifact + public annotations)
         if: failure()
