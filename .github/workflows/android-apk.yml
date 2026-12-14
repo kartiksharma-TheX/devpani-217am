@@ -428,7 +428,7 @@ jobs:
           mkdir -p "$DIAG"
           STATUS="$DIAG/diag.status.txt"
           echo "diag_start $(date -u +%FT%TZ)" > "$STATUS"
-          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -v "$PWD:/github/workspace" -w /github/workspace \
+          timeout 3000 docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -v "$PWD:/github/workspace" -w /github/workspace \
             "${{ inputs.custom_image || 'unityci/editor:ubuntu-6000.3.30f1-android-4' }}" sh -c '
               L=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
               if [ -x "$L" ]; then
@@ -460,15 +460,11 @@ jobs:
               find / -xdev \( -name "*.ulf" -o -name "*EntitlementLicense*" \) 2>/dev/null | head -20 >> /tmp/env_probe.txt
               cat /tmp/env_probe.txt > /github/workspace/Devpani_217AM/BuildOutput/diag_env.txt
               cat /tmp/license_probe.txt >> /github/workspace/Devpani_217AM/BuildOutput/diag_env.txt 2>/dev/null
-              if [ -n "$LIC" ]; then
-                exec /opt/unity/Editor/Unity -batchmode -nographics -l "$LIC" -quit \
-                  -projectPath /github/workspace/Devpani_217AM \
-                  -logFile /github/workspace/Devpani_217AM/BuildOutput/diag.log
-              else
-                exec /opt/unity/Editor/Unity -batchmode -nographics -quit \
-                  -projectPath /github/workspace/Devpani_217AM \
-                  -logFile /github/workspace/Devpani_217AM/BuildOutput/diag.log
-              fi
+              exec /opt/unity/Editor/Unity -batchmode -nographics \
+                -projectPath /github/workspace/Devpani_217AM \
+                -executeMethod Devpani.Editor.DevpaniProjectBuilder.BatchBuildAndroidApk \
+                -devpaniIl2Cpp -devpaniVersionCode 1 \
+                -logFile /github/workspace/Devpani_217AM/BuildOutput/diag.log
             ' > "$DIAG/diag.stdout.txt" 2>&1
           rc=$?
           LOG="$PWD/Devpani_217AM/BuildOutput/diag.log"
