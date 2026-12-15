@@ -216,8 +216,8 @@ jobs:
               errs.append("TagManager.asset has no layers array")
           rt = root / "Assets/Devpani/Scripts/Runtime"
           cs = sorted(rt.rglob("*.cs"))
-          if len(cs) != 38:
-              errs.append(f"Expected 38 Runtime C# files, found {len(cs)}")
+          if len(cs) != 39:
+              errs.append(f"Expected 39 Runtime C# files, found {len(cs)}")
           for f in cs:
               stack = []; active = False
               for ln, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):

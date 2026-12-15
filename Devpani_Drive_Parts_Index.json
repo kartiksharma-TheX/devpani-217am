@@ -13,21 +13,21 @@
   "characterFiles": 13,
   "realFoleyFiles": 40,
   "realFoleyPackEntries": 41,
-  "totalZipBytes": 2772655644,
+  "totalZipBytes": 2772655642,
   "totalRawBytes": 2846868469,
   "folder_url": "https://drive.google.com/drive/folders/1t22Pa7f9GMScOWFZe1lGS1y5fDywKOf3",
-  "generated_ist": "2026-12-15T15:43:59+05:30",
+  "generated_ist": "2026-12-15T16:13:20+05:30",
   "download_url_template": "https://drive.usercontent.google.com/download?id={file_id}&export=download&confirm=t",
-  "notes": "run-7g: ModelFactory.None->ImportStandard (detection+assignment) + disabled-original split renderers now bound to resolved per-submesh materials; PostFxController wired via SetVolume() (field+Bind(); null-guard Debug.LogError); validator differentiated volume-is-null vs sharedProfile-is-null error; static_audit.py token None->ImportStandard. 4 files / 6 patches; 10 boot files changed; parts 02-33 byte-identical to run-7f. Part01 2af63480… (8,081,576 B; 144 files; raw 11,280,688 B; 1/1 mini-index local PASS; Android build applies minSdk 29 / IL2CPP+ARM64 (or Mono2x+ARMv7) BEFORE validator checks; validator keeps UnityEditor.Build types in scope; batch stage markers + exception text mirrored to BuildOutput/Diagnostics; PostFX Volume rebinds the live profile instance before the scene is serialised; optional OpenGLES3-only APK variant for drivers that crash on the first Vulkan frame; BootGuard writes the first startup exception to disk and shows a readable failure panel instead of a black screen). run-7f notes superseded.",
+  "notes": "run-7g: ModelFactory.None->ImportStandard (detection+assignment) + disabled-original split renderers now bound to resolved per-submesh materials; PostFxController wired via SetVolume() (field+Bind(); null-guard Debug.LogError); validator differentiated volume-is-null vs sharedProfile-is-null error; static_audit.py token None->ImportStandard. 4 files / 6 patches; 10 boot files changed; parts 02-33 byte-identical to run-7f. Part01 2fb1eb94… (8,081,574 B; 144 files; raw 11,280,689 B; 1/1 mini-index local PASS; Android build applies minSdk 29 / IL2CPP+ARM64 (or Mono2x+ARMv7) BEFORE validator checks; validator keeps UnityEditor.Build types in scope; batch stage markers + exception text mirrored to BuildOutput/Diagnostics; PostFX Volume rebinds the live profile instance before the scene is serialised; optional OpenGLES3-only APK variant for drivers that crash on the first Vulkan frame; BootGuard writes the first startup exception to disk and shows a readable failure panel instead of a black screen). run-7f notes superseded.",
   "files": [
     {
       "name": "Devpani_Phone_Part01.zip",
-      "bytes": 8081576,
-      "sha256": "2af63480bfa3815a524c44ea0c4f0fb9062cb393d9ac893e6967ff9c1468bf17",
+      "bytes": 8081574,
+      "sha256": "2fb1eb9414e958e5a787f7dd679065dd4c1fa817855fff944bf78eddb7968413",
       "file_id": "1N7MPVOqLr-rl-l1vb96Kay2MV3qnDlYy",
       "fileCount": 144,
       "rawBytes": 11043801,
-      "md5": "4d643caac3ded8b52f1897eae8992393",
+      "md5": "7bcb591a5f39de0b9a212b2595f6c4dc",
       "public": "anyoneWithLink:reader"
     },
     {
