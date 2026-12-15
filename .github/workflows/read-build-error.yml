@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       run_ids:
-        description: 'Finished Actions run IDs to read (comma-separated, max 4; most important first)'
-        required: true
-        default: '48703381976,48567555038'
+        description: 'Finished Actions run IDs to read (comma-separated, max 4; most important first). Leave blank for a no-op.'
+        required: false
+        default: ''
         type: string
 
 permissions:
@@ -51,6 +51,9 @@ jobs:
           repo = os.environ["REPO_FULL"]
           token = os.environ.get("GH_TOKEN", "")
           raw_ids = os.environ.get("RUN_IDS_RAW", "").strip()
+          if not raw_ids:
+              print("::notice::No run IDs supplied; nothing to harvest.")
+              sys.exit(0)
           if not re.fullmatch(r"\d+(\s*,\s*\d+){0,3}", raw_ids):
               sys.exit("::error::run_ids must be 1-4 numeric run IDs separated by commas.")
           if not token:

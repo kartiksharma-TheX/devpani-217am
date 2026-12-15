@@ -190,7 +190,7 @@ jobs:
           df -h .
           # Heavy HD + CC0-model ZIPs are already SHA-verified AND extracted; keep Part01 + index for audit trail, free ~2 GB for Library/.
           find . -maxdepth 1 -type f -name 'Devpani_Phone_Part*.zip' ! -name 'Devpani_Phone_Part01.zip' -delete
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL || true
           df -h .
 
       - name: Cache URP packages & compiled shader cache (windows-x64 key; avoids multi-GB ArtifactDB cache timeouts)

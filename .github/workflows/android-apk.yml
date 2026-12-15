@@ -31,6 +31,14 @@ on:
         options:
           - mono
           - il2cpp
+      graphics_api:
+        description: 'auto = Vulkan first, OpenGLES3 fallback · gles3 = force OpenGLES3 only (workaround for drivers that initialize Vulkan but crash on the first frame)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - gles3
       custom_image:
         description: 'GameCI Docker image (6000.3.30f1 exists only as image-format -4 on Docker Hub; blank would compose a missing -3 tag)'
         required: false
@@ -47,7 +55,7 @@ concurrency:
 
 jobs:
   android-apk:
-    name: Verify Release-first HQ Parts → Audit → Build Android 10+ ARM64 APK
+    name: Verify Release-first HQ Parts → Audit → Build Android 10+ APK (Mono ARMv7 / IL2CPP ARM64)
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -101,6 +109,12 @@ jobs:
           set -euo pipefail
           python3 Devpani_217AM/Tools/unpack_phone_parts.py --parts-dir . --dest . --require-part-sha
 
+      - name: Unit-test pack safety (traversal / symlink / verified-skip)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s Tests -p 'test_*.py' -v
+
       - name: Check Actions secrets + optional friend-update keystore (values never printed)
         id: secrets
         shell: bash
@@ -141,6 +155,15 @@ jobs:
         run: |
           set -euo pipefail
           install -m 0644 .github/scripts/fetch_drive_parts.py Devpani_217AM/Tools/fetch_drive_parts.py
+
+      - name: Install optional audit dependencies (C# parse + glyph coverage)
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet --disable-pip-version-check tree_sitter tree-sitter-c-sharp fonttools \
+            && echo "::notice::Optional audit dependencies installed (C# parse/arity + glyph cmap checks active)." \
+            || echo "::notice::Optional audit dependencies unavailable; static_audit.py will skip C# parse/arity and glyph-cmap checks."
 
       - name: Offline HQ source, layout, dialogue & VO audits (no Unity seat used)
         shell: bash
@@ -193,8 +216,8 @@ jobs:
               errs.append("TagManager.asset has no layers array")
           rt = root / "Assets/Devpani/Scripts/Runtime"
           cs = sorted(rt.rglob("*.cs"))
-          if len(cs) != 38:
-              errs.append(f"Expected 38 Runtime C# files, found {len(cs)}")
+          if len(cs) != 39:
+              errs.append(f"Expected 39 Runtime C# files, found {len(cs)}")
           for f in cs:
               stack = []; active = False
               for ln, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
@@ -226,8 +249,18 @@ jobs:
           df -h .
           # Heavy HD + CC0-model ZIPs are already SHA-verified AND extracted; keep Part01 + index for audit trail, free ~2 GB for Library/Gradle.
           find . -maxdepth 1 -type f -name 'Devpani_Phone_Part*.zip' ! -name 'Devpani_Phone_Part01.zip' -delete
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          docker image prune -af >/dev/null 2>&1 || true
           df -h .
+
+      - name: Pre-pull Unity editor image (fails fast on a missing/typo tag)
+        shell: bash
+        run: |
+          set -euo pipefail
+          IMAGE="${{ inputs.custom_image || 'unityci/editor:ubuntu-6000.3.30f1-android-4' }}"
+          echo "Pulling $IMAGE"
+          docker pull "$IMAGE"
+          docker image inspect "$IMAGE" --format 'image ready: {{.RepoTags}}'
 
       - name: Cache URP packages & compiled shader cache (small; avoids multi-GB ArtifactDB cache timeouts)
         uses: actions/cache@v4
@@ -270,31 +303,57 @@ jobs:
           set -euo pipefail
           mkdir -p Devpani_217AM/BuildOutput/Diagnostics
 
-      - name: Build native Android HQ APK with Unity 6000.3.30f1 + URP 17.3.0 (GameCI v6)
+      # GameCI v6 hides the container's stdout and, on this project, exits before/after the
+      # build without exposing why. Run the same Unity invocation directly so the APK and the
+      # full Editor log land in the workspace; every step below already expects that layout.
+      - name: Build native Android HQ APK with Unity 6000.3.30f1 + URP 17.3.0
         id: unity_build
-        uses: game-ci/unity-builder@v6
+        shell: bash
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
-        with:
-          projectPath: Devpani_217AM
-          targetPlatform: Android
-          buildMethod: Devpani.Editor.DevpaniProjectBuilder.BatchBuildAndroidApk
-          # Write Unity's primary Editor.log into the mounted workspace so the failure sanitizer can include the actual Unity cause.
-          customParameters: ${{ inputs.backend == 'il2cpp' && format('-devpaniIl2Cpp -devpaniVersionCode {0} -logFile /github/workspace/Devpani_217AM/BuildOutput/Diagnostics/UnityEditor.log', github.run_number) || format('-devpaniVersionCode {0} -logFile /github/workspace/Devpani_217AM/BuildOutput/Diagnostics/UnityEditor.log', github.run_number) }}
-          customImage: ${{ inputs.custom_image || 'unityci/editor:ubuntu-6000.3.30f1-android-4' }}
-          androidExportType: androidPackage
-          versioning: None
-          # Optional persistent key for sharing + save-preserving updates (empty => normal debug APK).
-          androidKeystoreName: ${{ steps.secrets.outputs.has_keystore == 'true' && 'devpani_friends.keystore' || '' }}
-          androidKeystoreBase64: ${{ steps.secrets.outputs.has_keystore == 'true' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
-          androidKeystorePass: ${{ steps.secrets.outputs.has_keystore == 'true' && secrets.ANDROID_KEYSTORE_PASS || '' }}
-          androidKeyaliasName: ${{ steps.secrets.outputs.has_keystore == 'true' && secrets.ANDROID_KEYALIAS_NAME || '' }}
-          androidKeyaliasPass: ${{ steps.secrets.outputs.has_keystore == 'true' && secrets.ANDROID_KEYALIAS_PASS || '' }}
-          # GameCI v6 forwards non-empty androidKeystore* above as ANDROID_KEYSTORE_* inside Docker and DROPS empty values
-          # (getEnvVarString drops empty). DevpaniAndroidBuild reads ANDROID_KEYSTORE_* directly from env — no extra dockerEnv,
-          # so zero-secret runs never receive empty DEVPANI_KEYSTORE_*= vars and passwords never enter logged customParameters.
+          ANDROID_KEYSTORE_NAME: ${{ secrets.ANDROID_KEYSTORE_NAME }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEYALIAS_NAME: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+          ANDROID_KEYALIAS_PASS: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+        run: |
+          set -euo pipefail
+          IMAGE="${{ inputs.custom_image || 'unityci/editor:ubuntu-6000.3.30f1-android-4' }}"
+          if [ "${{ inputs.backend || 'il2cpp' }}" = "il2cpp" ]; then
+            echo "backend: IL2CPP + ARM64 (release path)"
+            IL2CPP=1
+          else
+            echo "backend: Mono2x + ARMv7 (32-bit sideload)"
+            IL2CPP=0
+          fi
+          if [ "${{ inputs.graphics_api || 'auto' }}" = "gles3" ]; then
+            echo "graphics: OpenGLES3 only (Vulkan disabled)"
+            GLES3=1
+          else
+            echo "graphics: Vulkan first, OpenGLES3 fallback"
+            GLES3=0
+          fi
+          docker run --rm \
+            -e UNITY_EMAIL -e UNITY_PASSWORD \
+            -e ANDROID_KEYSTORE_NAME -e ANDROID_KEYSTORE_BASE64 -e ANDROID_KEYSTORE_PASS \
+            -e ANDROID_KEYALIAS_NAME -e ANDROID_KEYALIAS_PASS \
+            -e DEVPANI_IL2CPP="$IL2CPP" -e DEVPANI_ANDROID_GLES3="$GLES3" -e GITHUB_RUN_NUMBER \
+            -v "$PWD:/github/workspace" -w /github/workspace \
+            "$IMAGE" sh -c '
+              L=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
+              if [ -x "$L" ]; then
+                "$L" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" \
+                  > /tmp/unity_license.log 2>&1 || echo "license activation reported an error (continuing)"
+              fi
+              FLAGS=""
+              [ "$DEVPANI_IL2CPP" = "1" ] && FLAGS="-devpaniIl2Cpp"
+              exec /opt/unity/Editor/Unity -batchmode -nographics \
+                -projectPath /github/workspace/Devpani_217AM \
+                -executeMethod Devpani.Editor.DevpaniProjectBuilder.BatchBuildAndroidApk \
+                -devpaniVersionCode "$GITHUB_RUN_NUMBER" $FLAGS \
+                -logFile /github/workspace/Devpani_217AM/BuildOutput/UnityEditor.log
+            '
 
       - name: Remove decoded keystore from checkout (defence in depth)
         if: always()
@@ -305,6 +364,8 @@ jobs:
       - name: Verify APK + record SHA256 in run summary
         if: success()
         shell: bash
+        env:
+          BACKEND_LABEL: ${{ inputs.backend || 'il2cpp' }}
         run: |
           set -euo pipefail
           ls -lh Devpani_217AM/BuildOutput/Android/
@@ -335,7 +396,7 @@ jobs:
           RECEIPT_PY
           {
             echo "## 2:17 AM: Devpani — HQ Android 10+ APK ready"
-            echo "- Backend: \`${{ inputs.backend || 'il2cpp' }}\` · ARM64 · API 29+ · Landscape · Offline"
+            echo "- Backend: \`${BACKEND_LABEL}\` · $( [ "${BACKEND_LABEL}" = "il2cpp" ] && echo "ARM64" || echo "ARMv7 (Mono2x)" ) · API 29+ · Landscape · Offline"
             echo "- Surfaces & assets: 23 CC0 4K scan sets + 8 micro-PBR → 2048 ASTC 6x6 world / 1024 cloth & micro · 4K overcast HDR · 87 CC0 models · 13 CC0 Humanoid/anim files · 40 CC0/PD real-foley WAVs (no AI VO)"
             echo "- File: \`$(basename "$APK")\` ($(du -h "$APK" | cut -f1) · exact bytes in APK_BUILD_INFO.txt)"
             echo "- SHA256: \`$(sha256sum "$APK" | cut -d' ' -f1)\`"
@@ -350,7 +411,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Devpani-Android10-${{ inputs.backend || 'il2cpp' }}
+          name: Devpani-Android10-${{ inputs.backend || 'il2cpp' }}${{ inputs.graphics_api == 'gles3' && '-gles3' || '' }}
           if-no-files-found: error
           retention-days: 7
           path: |
@@ -360,6 +421,77 @@ jobs:
             Devpani_217AM/Docs/ANDROID_README.txt
             Devpani_217AM/Docs/PHONE_GUIDE_HINGLISH.md
             Devpani_217AM/Docs/FRIENDS_SHARE_CARD.txt
+
+      # GameCI v6 hides the container's stdout, so a red build is opaque. Re-run a short
+      # headless import in the same container configuration (license activation + project)
+      # and capture Unity's log; this step never changes the build outcome.
+      - name: Diagnose Unity license + startup (diagnostic, non-blocking)
+        if: failure()
+        continue-on-error: true
+        shell: bash
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          set -uo pipefail
+          set +e
+          DIAG=Devpani_217AM/BuildOutput/Diagnostics
+          mkdir -p "$DIAG"
+          STATUS="$DIAG/diag.status.txt"
+          echo "diag_start $(date -u +%FT%TZ)" > "$STATUS"
+          timeout 3000 docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -v "$PWD:/github/workspace" -w /github/workspace \
+            "${{ inputs.custom_image || 'unityci/editor:ubuntu-6000.3.30f1-android-4' }}" sh -c '
+              L=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
+              if [ -x "$L" ]; then
+                "$L" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" > /tmp/license_probe.txt 2>&1
+                echo "license_rc=$?" > /tmp/license_probe.rc
+              else
+                echo "license_client_missing" > /tmp/license_probe.rc
+              fi
+              echo "HOME=$HOME USER=$(id -un) UID=$(id -u)" > /tmp/env_probe.txt
+              { echo "--- /root ---"; ls -la /root 2>/dev/null; echo "--- /root/.local/share ---"; ls -la /root/.local/share 2>/dev/null; echo "--- /root/.local/share/Unity ---"; ls -la /root/.local/share/Unity 2>/dev/null; echo "--- /root/.config ---"; ls -la /root/.config 2>/dev/null; } >> /tmp/env_probe.txt
+              find /root -maxdepth 5 \( -name "*.ulf" -o -name "*EntitlementLicense.xml" \) 2>/dev/null > /tmp/license_files.txt
+              LIC=""
+              for f in $(cat /tmp/license_files.txt); do
+                if [ -z "$LIC" ] && echo "$f" | grep -qi "ulf"; then LIC="$f"; fi
+              done
+              [ -z "$LIC" ] && LIC=$(head -1 /tmp/license_files.txt)
+              echo "license_file=$LIC" >> /tmp/env_probe.txt
+              for d in /root/.local/share/Unity /root/.local/share/unity3d /root/.config/unity3d; do mkdir -p "$d"; done
+              for f in $(cat /tmp/license_files.txt); do
+                for d in /root/.local/share/Unity /root/.local/share/unity3d /root/.config/unity3d; do
+                  cp -f "$f" "$d/$(basename "$f")" 2>/dev/null
+                done
+              done
+              echo "--- client output ---" >> /tmp/env_probe.txt
+              cat /tmp/license_probe.txt >> /tmp/env_probe.txt 2>/dev/null
+              echo "--- after copy ---" >> /tmp/env_probe.txt
+              ls -R /root/.local /root/.config 2>/dev/null | head -40 >> /tmp/env_probe.txt
+              echo "--- fs search ---" >> /tmp/env_probe.txt
+              find / -xdev \( -name "*.ulf" -o -name "*EntitlementLicense*" \) 2>/dev/null | head -20 >> /tmp/env_probe.txt
+              cat /tmp/env_probe.txt > /github/workspace/Devpani_217AM/BuildOutput/diag_env.txt
+              cat /tmp/license_probe.txt >> /github/workspace/Devpani_217AM/BuildOutput/diag_env.txt 2>/dev/null
+              exec /opt/unity/Editor/Unity -batchmode -nographics -quit \
+                -projectPath /github/workspace/Devpani_217AM \
+                -logFile /github/workspace/Devpani_217AM/BuildOutput/diag.log
+            ' > "$DIAG/diag.stdout.txt" 2>&1
+          rc=$?
+          LOG="$PWD/Devpani_217AM/BuildOutput/diag.log"
+          OUT="$DIAG/diag.stdout.txt"
+          LOG_BYTES=$(stat -c%s "$LOG" 2>/dev/null || echo missing)
+          OUT_BYTES=$(stat -c%s "$OUT" 2>/dev/null || echo missing)
+          echo "rc=$rc log_bytes=$LOG_BYTES stdout_bytes=$OUT_BYTES" >> "$STATUS"
+          echo "::notice::diag rc=$rc log_bytes=$LOG_BYTES stdout_bytes=$OUT_BYTES"
+          echo "--- container env / license probe ---"
+          sed 's/^/::error::diag-env: /' "$PWD/Devpani_217AM/BuildOutput/diag_env.txt" 2>/dev/null | head -6 || true
+          echo "::error::diag-env-summary: $(tr '\n' '|' < "$PWD/Devpani_217AM/BuildOutput/diag_env.txt" 2>/dev/null | cut -c1-2500)"
+          echo "--- diag.stdout.txt (tail) ---"
+          tail -15 "$OUT" 2>/dev/null || true
+          echo "--- diag.log (tail) ---"
+          tail -40 "$LOG" 2>/dev/null || true
+          echo "--- diag.log (errors) ---"
+          grep -Ei "license|error|exception|failed|unable|missing|not found" \
+            "$LOG" 2>/dev/null | head -60 | sed 's/^/::error::diag-log: /' || true
 
       - name: Capture sanitized Unity failure diagnostics (always non-empty artifact + public annotations)
         if: failure()
@@ -411,14 +543,15 @@ jobs:
           pats = re.compile(
               r"(error CS\d+|NullReferenceException|MissingReferenceException|ArgumentNullException|"
               r"InvalidOperationException|MissingFieldException|\w+Exception:|at Devpani\.|"
-              r"\[Devpani (?:Validator|Humanoid|Android)[^\n]*|Shader error|Scripts have compiler errors|"
+              r"\[ERROR\]|\[WARN\]|\[Devpani (?:Validator|Humanoid|Android)[^\n]*|Shader error|Scripts have compiler errors|"
               r"BuildPlayer|BuildResult|AndroidPlayer|Gradle|IL2CPP|keystore|Aborting batchmode)",
               re.I,
           )
           skip = re.compile(r"::error::Partial keystore secrets|No optional keystore|ULF return|Access token unavailable", re.I)
           candidates = []
           for pat in ("Devpani_217AM/BuildOutput/**/*.log", "Devpani_217AM/BuildOutput/**/*.txt",
-                      "Devpani_217AM/Logs/**/*.log", "Devpani_217AM/*.log", "build/**/*.log", "artifacts/**/*.log"):
+                      "Devpani_217AM/Logs/**/*.log", "Devpani_217AM/Logs/UnityDiagnostics/**/*",
+                      "Devpani_217AM/*.log", "build/**/*.log", "artifacts/**/*.log"):
               for p in pathlib.Path(".").glob(pat):
                   if p.is_file() and diag not in p.parents and "CI_FAILURE_SUMMARY" not in p.name and p.stat().st_size <= 64 * 1024 * 1024:
                       candidates.append(p)
