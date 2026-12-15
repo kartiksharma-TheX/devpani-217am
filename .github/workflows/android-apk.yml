@@ -31,6 +31,14 @@ on:
         options:
           - mono
           - il2cpp
+      graphics_api:
+        description: 'auto = Vulkan first, OpenGLES3 fallback · gles3 = force OpenGLES3 only (workaround for drivers that initialize Vulkan but crash on the first frame)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - gles3
       custom_image:
         description: 'GameCI Docker image (6000.3.30f1 exists only as image-format -4 on Docker Hub; blank would compose a missing -3 tag)'
         required: false
@@ -319,11 +327,18 @@ jobs:
             echo "backend: Mono2x + ARMv7 (32-bit sideload)"
             IL2CPP=0
           fi
+          if [ "${{ inputs.graphics_api || 'auto' }}" = "gles3" ]; then
+            echo "graphics: OpenGLES3 only (Vulkan disabled)"
+            GLES3=1
+          else
+            echo "graphics: Vulkan first, OpenGLES3 fallback"
+            GLES3=0
+          fi
           docker run --rm \
             -e UNITY_EMAIL -e UNITY_PASSWORD \
             -e ANDROID_KEYSTORE_NAME -e ANDROID_KEYSTORE_BASE64 -e ANDROID_KEYSTORE_PASS \
             -e ANDROID_KEYALIAS_NAME -e ANDROID_KEYALIAS_PASS \
-            -e DEVPANI_IL2CPP="$IL2CPP" -e GITHUB_RUN_NUMBER \
+            -e DEVPANI_IL2CPP="$IL2CPP" -e DEVPANI_ANDROID_GLES3="$GLES3" -e GITHUB_RUN_NUMBER \
             -v "$PWD:/github/workspace" -w /github/workspace \
             "$IMAGE" sh -c '
               L=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
@@ -396,7 +411,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Devpani-Android10-${{ inputs.backend || 'il2cpp' }}
+          name: Devpani-Android10-${{ inputs.backend || 'il2cpp' }}${{ inputs.graphics_api == 'gles3' && '-gles3' || '' }}
           if-no-files-found: error
           retention-days: 7
           path: |
