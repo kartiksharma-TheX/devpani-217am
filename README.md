@@ -8,8 +8,8 @@ carries the small Part 01 bootstrap layer; CI fetches and hash-verifies every re
 
 | File | Role |
 |---|---|
-| `Devpani_Phone_Part01.zip` | run-7g boot pack (8,081,548 B · sha256 `5c15dacc57837600553db1a0d39abe75f98b8b6a0c50e51bb24058d8d37d162a`) — Tools, 52 C#, Docs, UI/forms, fonts |
-| `Devpani_Drive_Parts_Index.json` | run-7g index (13,544 B · sha256 `6c07e458afa76c7c…`) — Drive file_id + exact bytes + SHA256 for all 33 parts |
+| `Devpani_Phone_Part01.zip` | run-7g boot pack (8,081,569 B · sha256 `eb0cf29ed7a81d534945a9b67478c5e13e3ec6ce761ebae8ae3291173cdd74ce`) — Tools, 52 C#, Docs, UI/forms, fonts |
+| `Devpani_Drive_Parts_Index.json` | run-7g index (13,544 B · sha256 `1d1e35e40d16946a…`) — Drive file_id + exact bytes + SHA256 for all 33 parts |
 | `.github/workflows/android-apk.yml` | Drive-bootstrap Android APK build (byte-identical copy of packed `Docs/PHONE_WORKFLOW.yml`) |
 | `.github/workflows/windows-x64.yml` | Drive-bootstrap Windows x64 build (handoff §4.2 spec) |
 | `Devpani_ModelUpgrade/DRIVE_BACKUP_IDS*.json` | Drive mirror locks required by the CI `static_audit.py` preflight |
